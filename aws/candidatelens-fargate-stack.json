@@ -1,0 +1,192 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "CandidateLens Backend Stack - AWS Fargate Architecture",
+  "Parameters": {
+    "ProjectPrefix": {
+      "Type": "String",
+      "Default": "candidatelens-artifacts-unique-suffix",
+      "Description": "Unique prefix for resources"
+    },
+    "VpcId": {
+      "Type": "AWS::EC2::VPC::Id",
+      "Description": "VPC to deploy the backend"
+    },
+    "SubnetId": {
+      "Type": "AWS::EC2::Subnet::Id",
+      "Description": "Subnet to deploy Fargate Tasks (Must be a Public Subnet with IGN route for AssignPublicIp to work)"
+    },
+    "AllowedCidr": {
+      "Type": "String",
+      "Default": "0.0.0.0/0",
+      "Description": "IP range allowed to access the backend API (port 8000)"
+    },
+    "ImageUrl": {
+      "Type": "String",
+      "Description": "The URI of the Docker image in ECR (e.g. 12345.dkr.ecr.us-east-1.amazonaws.com/candidatelens-backend:latest)",
+      "Default": "878857434724.dkr.ecr.us-east-1.amazonaws.com/candidatelens-backend:latest"
+    }
+  },
+  "Resources": {
+    "FargateSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "GroupDescription": "Open port 8000 for backend API",
+        "VpcId": {
+          "Ref": "VpcId"
+        },
+        "SecurityGroupIngress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 8000,
+            "ToPort": 8000,
+            "CidrIp": {
+              "Ref": "AllowedCidr"
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": {
+              "Fn::Sub": "${ProjectPrefix}-fargate-sg"
+            }
+          }
+        ]
+      }
+    },
+    "BackendCluster": {
+      "Type": "AWS::ECS::Cluster",
+      "Properties": {
+        "ClusterName": {
+          "Fn::Sub": "${ProjectPrefix}-cluster"
+        }
+      }
+    },
+    "EcsTaskExecutionRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": {
+          "Fn::Sub": "${ProjectPrefix}-ecs-execution-role"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ecs-tasks.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+        ]
+      }
+    },
+    "BackendTaskDefinition": {
+      "Type": "AWS::ECS::TaskDefinition",
+      "Properties": {
+        "Family": {
+          "Fn::Sub": "${ProjectPrefix}-task"
+        },
+        "NetworkMode": "awsvpc",
+        "RequiresCompatibilities": [
+          "FARGATE"
+        ],
+        "Cpu": "2048",
+        "Memory": "8192",
+        "ExecutionRoleArn": {
+          "Fn::GetAtt": [
+            "EcsTaskExecutionRole",
+            "Arn"
+          ]
+        },
+        "ContainerDefinitions": [
+          {
+            "Name": "candidatelens-backend",
+            "Image": {
+              "Ref": "ImageUrl"
+            },
+            "PortMappings": [
+              {
+                "ContainerPort": 8000,
+                "Protocol": "tcp"
+              }
+            ],
+            "LogConfiguration": {
+              "LogDriver": "awslogs",
+              "Options": {
+                "awslogs-group": {
+                  "Fn::Sub": "/ecs/${ProjectPrefix}-backend"
+                },
+                "awslogs-region": {
+                  "Ref": "AWS::Region"
+                },
+                "awslogs-stream-prefix": "backend"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "BackendLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/ecs/${ProjectPrefix}-backend"
+        },
+        "RetentionInDays": 7
+      }
+    },
+    "BackendService": {
+      "Type": "AWS::ECS::Service",
+      "Properties": {
+        "Cluster": {
+          "Ref": "BackendCluster"
+        },
+        "ServiceName": {
+          "Fn::Sub": "${ProjectPrefix}-service"
+        },
+        "TaskDefinition": {
+          "Ref": "BackendTaskDefinition"
+        },
+        "LaunchType": "FARGATE",
+        "DesiredCount": 1,
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "AssignPublicIp": "ENABLED",
+            "SecurityGroups": [
+              {
+                "Ref": "FargateSecurityGroup"
+              }
+            ],
+            "Subnets": [
+              {
+                "Ref": "SubnetId"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "ClusterName": {
+      "Description": "The ECS Cluster name",
+      "Value": {
+        "Ref": "BackendCluster"
+      }
+    },
+    "ServiceName": {
+      "Description": "The ECS Service name",
+      "Value": {
+        "Fn::GetAtt": [
+          "BackendService",
+          "Name"
+        ]
+      }
+    }
+  }
+}
