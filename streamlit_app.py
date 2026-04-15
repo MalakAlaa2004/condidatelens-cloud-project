@@ -72,8 +72,8 @@ st.markdown(
         color: #f8fafc !important;
     }
     
-    p, div, label, span {
-        font-family: 'Inter', sans-serif !important;
+    p, label, .stMarkdown {
+        font-family: 'Inter', sans-serif;
         color: var(--ink);
     }
     
