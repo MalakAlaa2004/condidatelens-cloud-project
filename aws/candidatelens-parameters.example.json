@@ -21,7 +21,7 @@
   },
   {
     "ParameterKey": "InstanceType",
-    "ParameterValue": "t3.xlarge"
+    "ParameterValue": "t2.micro"
   },
   {
     "ParameterKey": "RepoUrl",
@@ -42,5 +42,9 @@
   {
     "ParameterKey": "GitHubToken",
     "ParameterValue": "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"
+  },
+  {
+    "ParameterKey": "HFToken",
+    "ParameterValue": "hf_PASTE_YOUR_HUGGINGFACE_TOKEN_HERE"
   }
 ]
