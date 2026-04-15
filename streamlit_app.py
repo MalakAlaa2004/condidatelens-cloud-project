@@ -598,12 +598,9 @@ with result_tab:
 
             with right:
                 st.subheader("Validation Details")
-                if result["is_valid"]:
-                    st.success("Valid JSON schema")
-                else:
-                    st.error("Schema validation failed")
+                _ = st.success("Valid JSON schema") if result.get("is_valid") else st.error("Schema validation failed")
                 
-                if result["validation_errors"]:
+                if result.get("validation_errors"):
                     for err in result["validation_errors"]:
                         st.write(f"- {err}")
 
