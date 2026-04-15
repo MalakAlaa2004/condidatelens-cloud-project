@@ -64,15 +64,9 @@
     },
     "GitHubToken": {
       "Type": "String",
-      "Description": "(Optional) GitHub PAT for private repository cloning",
+      "Default": "",
       "NoEcho": true,
-      "Default": ""
-    },
-    "HFToken": {
-      "Type": "String",
-      "Description": "(Optional) Hugging Face API token for Option 8 serverless inference",
-      "NoEcho": true,
-      "Default": ""
+      "Description": "GitHub personal access token for cloning private repos. Leave empty for public repos."
     }
   },
   "Conditions": {
@@ -338,17 +332,8 @@
         ],
         "UserData": {
           "Fn::Base64": {
-            "Fn::Sub": "#!/bin/bash\nset -euxo pipefail\n\n# CREATE 8GB SWAP TO PREVENT OOM\nfallocate -l 8G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=8192\nchmod 600 /swapfile\nmkswap /swapfile\nswapon /swapfile\necho '/swapfile none swap sw 0 0' >> /etc/fstab\n\n# Basic runtime tools\ndnf update -y\ndnf install -y git python3 python3-pip\n\n# Build clone URL (supports private repos via token)\nGIT_TOKEN='${GitHubToken}'\nif [ -n \"$GIT_TOKEN\" ]; then\n  CLONE_URL=$(echo '${RepoUrl}' | sed \"s|https://|https://$GIT_TOKEN@|\")\nelse\n  CLONE_URL='${RepoUrl}'\nfi\n\n# App checkout\nmkdir -p /opt/candidatelens\ncd /opt/candidatelens\nif [ ! -d .git ]; then\n  git clone -b ${RepoBranch} $CLONE_URL .\nelse\n  git fetch origin\n  git checkout ${RepoBranch}\n  git pull\nfi\n\npython3 -m venv .venv\nsource .venv/bin/activate\npip install --upgrade pip\npip install -r requirements.txt\n\ncat > /etc/systemd/system/candidatelens-backend.service << 'EOF'\n[Unit]\nDescription=CandidateLens Backend API\nAfter=network.target\n\n[Service]\nType=simple\nWorkingDirectory=/opt/candidatelens\nEnvironment=ENABLE_CLOUDWATCH_METRICS=true\nEnvironment=AWS_REGION=${AWS::Region}\nEnvironment=CLOUDWATCH_NAMESPACE=${CloudWatchNamespace}\nEnvironment=BACKEND_HOST=0.0.0.0\nEnvironment=BACKEND_PORT=8000\nEnvironment=HF_TOKEN=${HFToken}\nExecStart=/opt/candidatelens/.venv/bin/python /opt/candidatelens/run_backend_api.py\nRestart=always\nRestartSec=5\n\n[Install]\nWantedBy=multi-user.target\nEOF\n\nsystemctl daemon-reload\nsystemctl enable candidatelens-backend\nsystemctl restart candidatelens-backend\n"
+            "Fn::Sub": "#!/bin/bash\nset -euxo pipefail\n\n# Basic runtime tools\ndnf update -y\ndnf install -y git python3 python3-pip\n\n# Build clone URL (supports private repos via token)\nGIT_TOKEN='${GitHubToken}'\nif [ -n \"$GIT_TOKEN\" ]; then\n  CLONE_URL=$(echo '${RepoUrl}' | sed \"s|https://|https://$GIT_TOKEN@|\")\nelse\n  CLONE_URL='${RepoUrl}'\nfi\n\n# App checkout\nmkdir -p /opt/candidatelens\ncd /opt/candidatelens\nif [ ! -d .git ]; then\n  git clone -b ${RepoBranch} $CLONE_URL .\nelse\n  git fetch origin\n  git checkout ${RepoBranch}\n  git pull\nfi\n\npython3 -m venv .venv\nsource .venv/bin/activate\npip install --upgrade pip\npip install -r requirements.txt\n\ncat > /etc/systemd/system/candidatelens-backend.service << 'EOF'\n[Unit]\nDescription=CandidateLens Backend API\nAfter=network.target\n\n[Service]\nType=simple\nWorkingDirectory=/opt/candidatelens\nEnvironment=ENABLE_CLOUDWATCH_METRICS=true\nEnvironment=AWS_REGION=${AWS::Region}\nEnvironment=CLOUDWATCH_NAMESPACE=${CloudWatchNamespace}\nEnvironment=BACKEND_HOST=0.0.0.0\nEnvironment=BACKEND_PORT=8000\nExecStart=/opt/candidatelens/.venv/bin/python /opt/candidatelens/run_backend_api.py\nRestart=always\nRestartSec=5\n\n[Install]\nWantedBy=multi-user.target\nEOF\n\nsystemctl daemon-reload\nsystemctl enable candidatelens-backend\nsystemctl restart candidatelens-backend\n"
           }
-        }
-      }
-    },
-    "BackendStaticIP": {
-      "Type": "AWS::EC2::EIP",
-      "Properties": {
-        "Domain": "vpc",
-        "InstanceId": {
-          "Ref": "BackendInstance"
         }
       }
     },
@@ -366,21 +351,24 @@
   },
   "Outputs": {
     "BackendPublicIP": {
-      "Description": "Static Public IP of backend host",
+      "Description": "Public IP of backend host",
       "Value": {
-        "Ref": "BackendStaticIP"
+        "Fn::GetAtt": [
+          "BackendInstance",
+          "PublicIp"
+        ]
       }
     },
     "BackendHealthURL": {
       "Description": "Health endpoint",
       "Value": {
-        "Fn::Sub": "http://${BackendStaticIP}:8000/health"
+        "Fn::Sub": "http://${BackendInstance.PublicIp}:8000/health"
       }
     },
     "BackendExtractURL": {
       "Description": "Inference endpoint",
       "Value": {
-        "Fn::Sub": "http://${BackendStaticIP}:8000/extract"
+        "Fn::Sub": "http://${BackendInstance.PublicIp}:8000/extract"
       }
     },
     "ArtifactsBucketName": {
