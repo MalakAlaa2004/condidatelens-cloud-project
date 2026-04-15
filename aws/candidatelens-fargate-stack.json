@@ -15,6 +15,9 @@
       "Type": "AWS::EC2::Subnet::Id",
       "Description": "Subnet to deploy Fargate Tasks (Must be a Public Subnet with IGN route for AssignPublicIp to work)"
     },
+    "SubnetId2": {
+      "Type": "AWS::EC2::Subnet::Id"
+    },
     "AllowedCidr": {
       "Type": "String",
       "Default": "0.0.0.0/0",
@@ -129,6 +132,43 @@
         ]
       }
     },
+    "BackendLoadBalancer": {
+      "Type": "AWS::ElasticLoadBalancingV2::LoadBalancer",
+      "Properties": {
+        "Name": { "Fn::Sub": "${ProjectPrefix}-alb" },
+        "Subnets": [
+          { "Ref": "SubnetId" },
+          { "Ref": "SubnetId2" }
+        ],
+        "SecurityGroups": [ { "Ref": "FargateSecurityGroup" } ]
+      }
+    },
+    "BackendTargetGroup": {
+      "Type": "AWS::ElasticLoadBalancingV2::TargetGroup",
+      "Properties": {
+        "Name": { "Fn::Sub": "${ProjectPrefix}-tg" },
+        "VpcId": { "Ref": "VpcId" },
+        "Port": 8000,
+        "Protocol": "HTTP",
+        "TargetType": "ip",
+        "HealthCheckPath": "/health",
+        "HealthCheckIntervalSeconds": 30
+      }
+    },
+    "BackendListener": {
+      "Type": "AWS::ElasticLoadBalancingV2::Listener",
+      "Properties": {
+        "LoadBalancerArn": { "Ref": "BackendLoadBalancer" },
+        "Port": 8000,
+        "Protocol": "HTTP",
+        "DefaultActions": [
+          {
+            "Type": "forward",
+            "TargetGroupArn": { "Ref": "BackendTargetGroup" }
+          }
+        ]
+      }
+    },
     "BackendTaskDefinition": {
       "Type": "AWS::ECS::TaskDefinition",
       "Properties": {
@@ -198,6 +238,13 @@
         },
         "LaunchType": "FARGATE",
         "DesiredCount": 1,
+        "LoadBalancers": [
+          {
+            "ContainerName": "candidatelens-backend",
+            "ContainerPort": 8000,
+            "TargetGroupArn": { "Ref": "BackendTargetGroup" }
+          }
+        ],
         "NetworkConfiguration": {
           "AwsvpcConfiguration": {
             "AssignPublicIp": "ENABLED",
@@ -207,9 +254,8 @@
               }
             ],
             "Subnets": [
-              {
-                "Ref": "SubnetId"
-              }
+              { "Ref": "SubnetId" },
+              { "Ref": "SubnetId2" }
             ]
           }
         }
@@ -217,19 +263,10 @@
     }
   },
   "Outputs": {
-    "ClusterName": {
-      "Description": "The ECS Cluster name",
+    "StaticBackendURL": {
+      "Description": "PERMANENT URL for Streamlit",
       "Value": {
-        "Ref": "BackendCluster"
-      }
-    },
-    "ServiceName": {
-      "Description": "The ECS Service name",
-      "Value": {
-        "Fn::GetAtt": [
-          "BackendService",
-          "Name"
-        ]
+        "Fn::Sub": "http://${BackendLoadBalancer.DNSName}:8000"
       }
     }
   }

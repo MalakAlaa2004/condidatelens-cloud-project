@@ -12,6 +12,10 @@
     "ParameterValue": "subnet-0db1bb43b3a2b8118"
   },
   {
+    "ParameterKey": "SubnetId2",
+    "ParameterValue": "subnet-0b98c0a9b6a8f9c1e"
+  },
+  {
     "ParameterKey": "KeyPairName",
     "ParameterValue": "candidatelens-key"
   },
