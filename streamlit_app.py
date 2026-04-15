@@ -422,14 +422,26 @@ def render_training_results() -> None:
         return
 
     if json_files:
-        st.markdown("**JSON files**")
+        st.markdown("### JSON Evaluation Outputs")
         for jf in json_files:
-            st.write(f"- {jf.relative_to(PROJECT_ROOT)}")
+            with st.expander(str(jf.relative_to(PROJECT_ROOT))):
+                try:
+                    with open(jf, "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                    st.json(data)
+                except Exception as e:
+                    st.error(f"Could not read {jf.name}: {e}")
 
     if csv_files:
-        st.markdown("**CSV files**")
+        st.markdown("### CSV Evaluation Outputs")
+        import pandas as pd
         for cf in csv_files:
-            st.write(f"- {cf.relative_to(PROJECT_ROOT)}")
+            with st.expander(str(cf.relative_to(PROJECT_ROOT))):
+                try:
+                    df = pd.read_csv(cf)
+                    st.dataframe(df, use_container_width=True)
+                except Exception as e:
+                    st.error(f"Could not read {cf.name}: {e}")
 
 
 def _field_present(value: Any) -> int:
@@ -586,7 +598,11 @@ with result_tab:
 
             with right:
                 st.subheader("Validation Details")
-                st.success("Valid JSON schema") if result["is_valid"] else st.error("Schema validation failed")
+                if result["is_valid"]:
+                    st.success("Valid JSON schema")
+                else:
+                    st.error("Schema validation failed")
+                
                 if result["validation_errors"]:
                     for err in result["validation_errors"]:
                         st.write(f"- {err}")
