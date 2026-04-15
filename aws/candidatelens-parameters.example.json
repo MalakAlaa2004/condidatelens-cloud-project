@@ -5,15 +5,15 @@
   },
   {
     "ParameterKey": "VpcId",
-    "ParameterValue": "vpc-REPLACE_ME"
+    "ParameterValue": "vpc-0493d5f795cf8b384"
   },
   {
     "ParameterKey": "SubnetId",
-    "ParameterValue": "subnet-REPLACE_ME"
+    "ParameterValue": "subnet-0db1bb43b3a2b8118"
   },
   {
     "ParameterKey": "KeyPairName",
-    "ParameterValue": "REPLACE_ME"
+    "ParameterValue": "candidatelens-key"
   },
   {
     "ParameterKey": "AllowedCidr",
