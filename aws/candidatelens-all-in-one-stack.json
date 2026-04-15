@@ -44,7 +44,7 @@
     },
     "RepoUrl": {
       "Type": "String",
-      "Default": "https://github.com/REPLACE_WITH_YOUR_USER/REPLACE_WITH_YOUR_REPO.git",
+      "Default": "https://github.com/MalakAlaa2004/condidatelens-cloud-project.git",
       "Description": "Git repo URL containing CandidateLens code."
     },
     "RepoBranch": {

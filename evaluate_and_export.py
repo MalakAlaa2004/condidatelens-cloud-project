@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import time
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -99,22 +100,44 @@ def main() -> None:
     parser.add_argument("--dataset", required=True)
     parser.add_argument("--max-samples", type=int, default=25)
     parser.add_argument("--output-dir", default="outputs/eval_run")
+    parser.add_argument(
+        "--no-adapter",
+        action="store_true",
+        help="Run zero-shot evaluation without LoRA adapter (baseline).",
+    )
     args = parser.parse_args()
 
+    mode = "zero-shot" if args.no_adapter else "lora-adapter"
+    print(f"Mode: {mode}")
+
     data = load_dataset(args.dataset)[: args.max_samples]
-    model = ResumeModel()
+    model = ResumeModel(skip_adapter=args.no_adapter)
     model.load()
 
     sample_metrics = []
     valid_count = 0
 
+    # Import GPU memory helper for safe evaluation on low-VRAM devices
+    from resume_parser.model import flush_gpu_memory
+
+    eval_start = time.perf_counter()
     for i, row in enumerate(data, start=1):
-        print(f"Evaluating {i}/{len(data)}", end="\r")
+        elapsed = time.perf_counter() - eval_start
+        avg_per_sample = elapsed / i if i > 1 else 0
+        remaining = avg_per_sample * (len(data) - i)
+        print(
+            f"Evaluating {i}/{len(data)}  "
+            f"[elapsed: {elapsed:.0f}s | ~{remaining:.0f}s remaining]",
+            end="\r",
+        )
         gold = build_target_json(row["content"], row.get("annotation", []))
         pred = parse_resume(model, row["content"])
         if pred["is_valid"]:
             valid_count += 1
         sample_metrics.append(compute_entity_metrics(pred["normalized"], gold))
+
+        # Free GPU cache after every sample to avoid VRAM accumulation
+        flush_gpu_memory()
 
     print()
     aggregated = aggregate_metrics(sample_metrics)
@@ -123,6 +146,7 @@ def main() -> None:
     run_meta = {
         "samples": len(data),
         "dataset": args.dataset,
+        "mode": mode,
         "generated_at": datetime.utcnow().isoformat() + "Z",
     }
 

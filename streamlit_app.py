@@ -41,105 +41,210 @@ st.set_page_config(page_title="CandidateLens", page_icon="CL", layout="wide")
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Manrope:wght@400;500;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Inter:wght@400;500;600&display=swap');
 
     :root {
-        --ink: #152238;
-        --muted: #4f607f;
-        --panel: #ffffff;
-        --line: #ced8ea;
-        --brand: #0a9396;
-        --accent: #ee9b00;
-        --soft-bg: #f4f7fc;
+        --ink: #cbd5e1;
+        --muted: #94a3b8;
+        --panel: rgba(30, 41, 59, 0.65);
+        --line: rgba(255, 255, 255, 0.1);
+        --brand: #38bdf8;
+        --accent: #818cf8;
+        --soft-bg: #0f172a;
     }
 
+    /* Core Application Background */
     .stApp {
-        background:
-            radial-gradient(780px 340px at -12% -16%, #bfe3ff 0%, transparent 62%),
-            radial-gradient(720px 300px at 110% -8%, #ffdcb3 0%, transparent 56%),
-            linear-gradient(180deg, #f3f7ff 0%, #edf2fa 100%);
-    }
-    h1, h2, h3, h4, h5 {
-        font-family: 'Sora', sans-serif !important;
-        letter-spacing: -0.02em;
+        background-color: #020617;
+        background-image: 
+            radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+            radial-gradient(at 50% 0%, hsla(225,39%,30%,0.2) 0, transparent 50%), 
+            radial-gradient(at 100% 0%, hsla(339,49%,30%,0.2) 0, transparent 50%);
         color: var(--ink);
     }
-    p, div, label, span {
-        font-family: 'Manrope', sans-serif !important;
+    
+    .stApp > header { background-color: transparent !important; }
+
+    /* Typography */
+    h1, h2, h3, h4, h5 {
+        font-family: 'Outfit', sans-serif !important;
+        letter-spacing: -0.02em;
+        color: #f8fafc !important;
     }
+    
+    p, div, label, span {
+        font-family: 'Inter', sans-serif !important;
+        color: var(--ink);
+    }
+    
+    /* Hero Section */
     .hero {
         border: 1px solid var(--line);
-        border-radius: 18px;
-        padding: 1.1rem 1.25rem;
-        background:
-            linear-gradient(140deg, rgba(10,147,150,0.11) 0%, rgba(238,155,0,0.13) 55%, rgba(255,255,255,1) 100%),
-            #ffffff;
-        box-shadow: 0 14px 28px rgba(19, 40, 71, 0.09);
-        margin-bottom: 0.9rem;
+        border-radius: 24px;
+        padding: 2.5rem 3rem;
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.1) 0%, rgba(129, 140, 248, 0.15) 100%);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        margin-bottom: 2.5rem;
+        position: relative;
+        overflow: hidden;
     }
+    
+    .hero::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        border-radius: 24px;
+        padding: 2px;
+        background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(255,255,255,0));
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        pointer-events: none;
+    }
+    
+    .hero h2 {
+        font-size: 2.8rem;
+        background: -webkit-linear-gradient(45deg, #38bdf8, #818cf8);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.5rem;
+    }
+
+    /* Meta Pills */
     .pill {
-        display: inline-block;
-        padding: 0.22rem 0.55rem;
+        display: inline-flex;
+        align-items: center;
+        padding: 0.4rem 1rem;
         border-radius: 999px;
-        font-size: 0.76rem;
-        font-weight: 600;
-        margin-right: 0.35rem;
-        margin-bottom: 0.2rem;
-        border: 1px solid #c7d8ef;
-        background: rgba(255, 255, 255, 0.92);
-        color: #203451;
-    }
-    .metric-card {
-        border: 1px solid var(--line);
-        border-radius: 14px;
-        padding: 0.7rem 0.85rem;
-        background: var(--panel);
-    }
-    .kpi {
-        border-radius: 14px;
-        border: 1px solid var(--line);
-        background: var(--panel);
-        padding: 0.85rem;
-        min-height: 86px;
-        box-shadow: 0 8px 16px rgba(16, 34, 61, 0.05);
-    }
-    .kpi-label {
         font-size: 0.8rem;
-        color: var(--muted);
-        margin-bottom: 0.2rem;
+        font-weight: 600;
+        margin-right: 0.5rem;
+        margin-top: 1.2rem;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(15, 23, 42, 0.6);
+        color: #e2e8f0 !important;
+        backdrop-filter: blur(4px);
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: all 0.2s ease;
     }
-    .kpi-value {
-        font-size: 1.22rem;
+    
+    .pill:hover {
+        background: rgba(30, 41, 59, 0.8);
+        transform: translateY(-2px);
+        border-color: rgba(56, 189, 248, 0.4);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    /* KPI Cards */
+    .kpi {
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        padding: 1.5rem;
+        min-height: 110px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    
+    .kpi:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        border-color: rgba(56, 189, 248, 0.3);
+    }
+
+    .kpi-label {
+        font-size: 0.75rem;
+        color: var(--muted) !important;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin-bottom: 0.75rem;
         font-weight: 700;
-        color: var(--ink);
     }
+
+    .kpi-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #f8fafc !important;
+        font-family: 'Outfit', sans-serif;
+        line-height: 1.2;
+    }
+
+    /* Content Panels */
     .panel {
         border: 1px solid var(--line);
-        border-radius: 14px;
-        background: rgba(255,255,255,0.9);
-        padding: 0.85rem;
-        box-shadow: 0 8px 20px rgba(21, 34, 56, 0.04);
+        border-radius: 16px;
+        background: var(--panel);
+        padding: 1.5rem;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        margin-bottom: 1.5rem;
     }
+
+    /* Tabs Styling */
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
+        background-color: transparent;
+        padding-bottom: 4px;
     }
+
     .stTabs [data-baseweb="tab"] {
-        background: #ffffff;
+        background: rgba(30, 41, 59, 0.4);
         border: 1px solid var(--line);
-        border-radius: 10px 10px 0 0;
-        padding: 0.45rem 0.8rem;
+        border-bottom: none;
+        border-radius: 12px 12px 0 0;
+        padding: 0.75rem 1.5rem;
+        color: var(--muted);
+        transition: all 0.2s ease;
     }
+    
+    .stTabs [aria-selected="true"] {
+        background: rgba(30, 41, 59, 0.8) !important;
+        color: #f8fafc !important;
+        border-color: rgba(56, 189, 248, 0.5) !important;
+        border-bottom: 2px solid #38bdf8 !important;
+    }
+
+    /* Buttons */
     .stButton button {
-        border-radius: 10px;
-        border: 1px solid #0a9396 !important;
-        background: linear-gradient(135deg, #0a9396 0%, #1b9aaa 100%) !important;
+        border-radius: 12px;
+        border: none !important;
+        background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%) !important;
         color: #ffffff !important;
+        font-family: 'Outfit', sans-serif !important;
         font-weight: 700 !important;
-        transition: transform .15s ease;
+        font-size: 1.1rem !important;
+        padding: 0.6rem 1.2rem !important;
+        transition: all 0.3s ease !important;
+        box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3) !important;
     }
+
     .stButton button:hover {
-        transform: translateY(-1px);
+        transform: translateY(-2px) !important;
+        box-shadow: 0 8px 25px rgba(56, 189, 248, 0.5) !important;
+        background: linear-gradient(135deg, #7dd3fc 0%, #a5b4fc 100%) !important;
     }
+    
+    /* Code and Markdown specifics */
+    .stMarkdown p {
+        font-size: 1.05rem;
+        line-height: 1.7;
+    }
+    
+    /* Sidebar */
+    .stSidebar {
+        background-color: rgba(15, 23, 42, 0.95);
+        border-right: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
     </style>
     """,
     unsafe_allow_html=True,
@@ -149,10 +254,14 @@ st.markdown(
     """
     <div class="hero">
       <h2 style="margin:0;">CandidateLens</h2>
-      <p style="margin:0.25rem 0 0.6rem 0; color:#3e4e66;">Structured resume extraction with schema-validated JSON output.</p>
-      <span class="pill">Domain: Resumes</span>
-      <span class="pill">Model: Phi-3.5-mini + LoRA</span>
-      <span class="pill">Output: 10-field canonical schema</span>
+      <p style="margin:0.5rem 0 0.5rem 0; color:#cbd5e1; font-size:1.15rem; max-width:650px;">
+        Structured resume extraction powered by a fine-tuned LoRA adapter. Upload a resume to instantly generate a schema-validated candidate profile.
+      </p>
+      <div style="margin-top: 1.2rem;">
+          <span class="pill">Domain: Resumes</span>
+          <span class="pill">Model: Phi-3.5-mini + LoRA</span>
+          <span class="pill">Output: 10-field Schema JSON</span>
+      </div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -275,7 +384,7 @@ def render_highlighted_resume(resume_text: str, entity_values: Dict[str, Any]) -
     pieces.append(html.escape(resume_text[cursor:]))
 
     st.markdown(
-        "<div style='white-space: pre-wrap; line-height: 1.7; font-size: 0.95rem; padding: 0.75rem; border: 1px solid #d2dbea; border-radius: 0.6rem; background: #f9fbfe;'>"
+        "<div style='white-space: pre-wrap; line-height: 1.8; font-size: 1rem; padding: 1.5rem; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(12px); color: #e2e8f0;'>"
         + "".join(pieces)
         + "</div>",
         unsafe_allow_html=True,
@@ -420,7 +529,30 @@ else:
     resume_input = st.text_area("Resume Text", value=default, height=360)
 
 
-result_tab, plots_tab = st.tabs(["Inference Workspace", "Training Evidence"])
+
+result_tab, search_tab, plots_tab = st.tabs(["Inference Workspace", "Candidate Search", "Training Evidence"])
+
+# ── Session-state candidate pool (FR4) ──────────────────────────────
+if "candidate_pool" not in st.session_state:
+    st.session_state.candidate_pool = []
+
+
+def _add_to_candidate_pool(normalized: Dict[str, Any]) -> None:
+    """Append a successfully extracted profile to the session candidate pool."""
+    # Avoid duplicate entries (match on name + email)
+    key = (
+        (normalized.get("Name") or "").strip().lower(),
+        (normalized.get("Email Address") or "").strip().lower(),
+    )
+    for existing in st.session_state.candidate_pool:
+        existing_key = (
+            (existing.get("Name") or "").strip().lower(),
+            (existing.get("Email Address") or "").strip().lower(),
+        )
+        if key == existing_key and key != ("", ""):
+            return
+    st.session_state.candidate_pool.append(normalized)
+
 
 with result_tab:
     run_btn = st.button("Extract Structured JSON", type="primary", use_container_width=True)
@@ -437,6 +569,10 @@ with result_tab:
                     st.error(str(ex))
                     st.stop()
                 latency = time.perf_counter() - start
+
+            # Auto-add valid extractions to candidate pool (FR4)
+            if result["is_valid"]:
+                _add_to_candidate_pool(result["normalized"])
 
             k1, k2, k3 = st.columns(3)
             with k1:
@@ -497,5 +633,174 @@ with result_tab:
 
             render_extraction_graphs(result["normalized"])
 
+
+# ── FR4: Candidate Search & Filter ──────────────────────────────────
+with search_tab:
+    st.subheader("Candidate Search & Filter")
+    st.markdown(
+        "<p style='color:var(--muted); font-size:0.95rem;'>"
+        "Filter extracted candidates by skills and years of experience. "
+        "Candidates are added automatically when you extract a resume in the Inference tab."
+        "</p>",
+        unsafe_allow_html=True,
+    )
+
+    # ── Upload batch of JSON profiles ──
+    with st.expander("Import candidate profiles (JSON)", expanded=False):
+        uploaded_json = st.file_uploader(
+            "Upload extracted JSON files", type=["json"], accept_multiple_files=True, key="fr4_upload"
+        )
+        if uploaded_json:
+            import_count = 0
+            for uf in uploaded_json:
+                try:
+                    candidate = json.loads(uf.read().decode("utf-8", errors="ignore"))
+                    if isinstance(candidate, dict):
+                        _add_to_candidate_pool(candidate)
+                        import_count += 1
+                except Exception:
+                    pass
+            if import_count:
+                st.success(f"Imported {import_count} candidate profile(s).")
+
+    pool = st.session_state.candidate_pool
+
+    # ── Filter controls ──
+    st.markdown("<div class='panel'>", unsafe_allow_html=True)
+    filter_cols = st.columns([2, 1, 1])
+    with filter_cols[0]:
+        skill_query = st.text_input(
+            "Filter by skills (comma-separated, partial match)",
+            placeholder="e.g. Python, Machine Learning, AWS",
+            key="fr4_skills",
+        )
+    with filter_cols[1]:
+        min_yoe = st.number_input("Min years of experience", min_value=0, max_value=50, value=0, key="fr4_min_yoe")
+    with filter_cols[2]:
+        st.markdown("<div style='height: 1.75rem;'></div>", unsafe_allow_html=True)
+        clear_pool = st.button("Clear All Candidates", key="fr4_clear")
+    st.markdown("</div>", unsafe_allow_html=True)
+
+    if clear_pool:
+        st.session_state.candidate_pool = []
+        pool = []
+        st.info("Candidate pool cleared.")
+
+    # ── Apply filters ──
+    def _parse_yoe(value: Any) -> float:
+        """Try to parse years of experience as a number."""
+        if value is None:
+            return 0.0
+        text = str(value).strip()
+        numbers = re.findall(r"[\d]+\.?[\d]*", text)
+        if numbers:
+            return float(numbers[0])
+        return 0.0
+
+    def _match_skills(candidate: Dict[str, Any], queries: List[str]) -> bool:
+        """Return True if candidate has ALL queried skills (partial match)."""
+        skills = candidate.get("Skills")
+        if not skills:
+            return False
+        if isinstance(skills, str):
+            skills = [skills]
+        skill_text = " ".join(str(s).lower() for s in skills)
+        return all(q.strip().lower() in skill_text for q in queries if q.strip())
+
+    filtered = pool
+    skill_keywords = [s.strip() for s in skill_query.split(",") if s.strip()] if skill_query else []
+
+    if skill_keywords:
+        filtered = [c for c in filtered if _match_skills(c, skill_keywords)]
+    if min_yoe > 0:
+        filtered = [c for c in filtered if _parse_yoe(c.get("Years of Experience")) >= min_yoe]
+
+    # ── Display results ──
+    st.markdown(
+        f"<div style='margin: 1rem 0 0.5rem 0;'>"
+        f"<span class='pill'>Pool: {len(pool)} candidates</span>"
+        f"<span class='pill'>Matches: {len(filtered)}</span>"
+        f"</div>",
+        unsafe_allow_html=True,
+    )
+
+    if not pool:
+        st.info("No candidates in pool yet. Extract resumes in the **Inference Workspace** tab to build your candidate pool.")
+    elif not filtered:
+        st.warning("No candidates match your current filters. Try broadening your search.")
+    else:
+        for idx, candidate in enumerate(filtered):
+            name = candidate.get("Name") or "Unknown"
+            email = candidate.get("Email Address") or "—"
+            location = candidate.get("Location") or "—"
+            yoe = candidate.get("Years of Experience") or "—"
+            designation = candidate.get("Designation")
+            if isinstance(designation, list):
+                designation = ", ".join(designation)
+            designation = designation or "—"
+
+            companies = candidate.get("Companies worked at")
+            if isinstance(companies, list):
+                companies = ", ".join(companies)
+            companies = companies or "—"
+
+            degrees = candidate.get("Degree")
+            if isinstance(degrees, list):
+                degrees = ", ".join(degrees)
+            degrees = degrees or "—"
+
+            colleges = candidate.get("College Name")
+            if isinstance(colleges, list):
+                colleges = ", ".join(colleges)
+            colleges = colleges or "—"
+
+            skills = candidate.get("Skills")
+            if isinstance(skills, list):
+                skills_html = " ".join(
+                    f"<span style='display:inline-block; background:rgba(0,166,166,0.2); color:#00a6a6; "
+                    f"border:1px solid rgba(0,166,166,0.35); border-radius:6px; padding:0.15rem 0.55rem; "
+                    f"font-size:0.78rem; margin:0.15rem;'>{html.escape(s)}</span>"
+                    for s in skills
+                )
+            elif skills:
+                skills_html = f"<span style='color:#00a6a6;'>{html.escape(str(skills))}</span>"
+            else:
+                skills_html = "<span style='color:var(--muted);'>—</span>"
+
+            st.markdown(
+                f"""<div class='panel' style='margin-bottom: 1rem;'>
+                    <div style='display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;'>
+                        <div>
+                            <span style='font-family:Outfit,sans-serif; font-size:1.3rem; font-weight:700; color:#f8fafc;'>{html.escape(name)}</span>
+                            <span style='color:var(--muted); margin-left:0.75rem; font-size:0.9rem;'>{html.escape(designation)}</span>
+                        </div>
+                        <span class='pill' style='margin-top:0;'>{html.escape(str(yoe))} YoE</span>
+                    </div>
+                    <div style='display:grid; grid-template-columns: 1fr 1fr; gap:0.5rem 2rem; margin-bottom:0.75rem; font-size:0.9rem;'>
+                        <div><span style='color:var(--muted);'>📧</span> {html.escape(email)}</div>
+                        <div><span style='color:var(--muted);'>📍</span> {html.escape(location)}</div>
+                        <div><span style='color:var(--muted);'>🏢</span> {html.escape(companies)}</div>
+                        <div><span style='color:var(--muted);'>🎓</span> {html.escape(degrees)} — {html.escape(colleges)}</div>
+                    </div>
+                    <div style='border-top:1px solid var(--line); padding-top:0.6rem;'>
+                        <span style='font-size:0.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; font-weight:700;'>Skills</span>
+                        <div style='margin-top:0.3rem;'>{skills_html}</div>
+                    </div>
+                </div>""",
+                unsafe_allow_html=True,
+            )
+
+        # ── Export filtered candidates ──
+        if filtered:
+            export_payload = json.dumps(filtered, indent=2)
+            st.download_button(
+                label=f"Download {len(filtered)} Filtered Candidate(s) as JSON",
+                data=export_payload,
+                file_name="filtered_candidates.json",
+                mime="application/json",
+                key="fr4_download",
+            )
+
 with plots_tab:
     render_training_results()
+

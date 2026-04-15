@@ -25,7 +25,7 @@
   },
   {
     "ParameterKey": "RepoUrl",
-    "ParameterValue": "https://github.com/REPLACE_WITH_YOUR_USER/REPLACE_WITH_YOUR_REPO.git"
+    "ParameterValue": "https://github.com/MalakAlaa2004/condidatelens-cloud-project.git"
   },
   {
     "ParameterKey": "RepoBranch",
