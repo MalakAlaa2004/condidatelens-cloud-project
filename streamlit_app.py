@@ -455,47 +455,21 @@ def render_extraction_graphs(normalized: Dict[str, Any]) -> None:
         if isinstance(value, list):
             list_density_data.append({"field": field, "count": len([x for x in value if str(x).strip()])})
 
+    import pandas as pd
+
     st.markdown("<div class='panel'>", unsafe_allow_html=True)
     st.markdown("**Field Completeness (0/1)**")
-    st.vega_lite_chart(
-        {
-            "data": {"values": presence_data},
-            "mark": {"type": "bar", "cornerRadiusTopLeft": 4, "cornerRadiusTopRight": 4},
-            "encoding": {
-                "x": {"field": "field", "type": "nominal", "sort": "-y", "axis": {"labelAngle": -30}},
-                "y": {"field": "present", "type": "quantitative", "scale": {"domain": [0, 1]}},
-                "color": {
-                    "field": "present",
-                    "type": "quantitative",
-                    "scale": {"domain": [0, 1], "range": ["#ffd6a5", "#0a9396"]},
-                    "legend": None,
-                },
-            },
-            "height": 260,
-        },
-        use_container_width=True,
-    )
+    df_presence = pd.DataFrame(presence_data)
+    if not df_presence.empty:
+        st.bar_chart(df_presence, x="field", y="present", color="#0a9396", horizontal=False)
     st.markdown("</div>", unsafe_allow_html=True)
 
     if list_density_data:
         st.markdown("<div class='panel'>", unsafe_allow_html=True)
         st.markdown("**Multi-value Field Density**")
-        st.vega_lite_chart(
-            {
-                "data": {"values": list_density_data},
-                "mark": {"type": "bar", "cornerRadiusTopLeft": 4, "cornerRadiusTopRight": 4, "color": "#ee9b00"},
-                "encoding": {
-                    "x": {"field": "field", "type": "nominal", "sort": "-y", "axis": {"labelAngle": -30}},
-                    "y": {"field": "count", "type": "quantitative"},
-                    "tooltip": [
-                        {"field": "field", "type": "nominal"},
-                        {"field": "count", "type": "quantitative"},
-                    ],
-                },
-                "height": 260,
-            },
-            use_container_width=True,
-        )
+        df_density = pd.DataFrame(list_density_data)
+        if not df_density.empty:
+            st.bar_chart(df_density, x="field", y="count", color="#ee9b00", horizontal=False)
         st.markdown("</div>", unsafe_allow_html=True)
 
 
