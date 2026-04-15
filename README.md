@@ -65,9 +65,9 @@ What you get:
 
 1. Resume text input or txt upload
 2. Color-coded entity highlighting
-2. Structured JSON extraction
-3. Schema validation status
-4. JSON download button
+3. Structured JSON extraction
+4. Schema validation status
+5. JSON download button
 
 ## Run Backend API (for AWS-style architecture)
 
@@ -77,11 +77,11 @@ What you get:
 
 Default backend endpoint:
 
-- http://localhost:8000/extract
+- <http://localhost:8000/extract>
 
 Then in Streamlit sidebar, set Backend API URL to:
 
-- http://localhost:8000
+- <http://localhost:8000>
 
 Backend runtime behavior:
 
@@ -124,6 +124,15 @@ Generated files:
 2. outputs/eval_run/metrics_per_entity.json
 3. outputs/eval_run/metrics_per_entity.csv
 
+Training visualizations from notebook runs are stored in:
+
+1. plots/train_vs_val.png
+2. plots/F1_Score.png
+3. plots/Per_Entry_metrics.png
+4. plots/Validy_Rate.png
+
+In the Streamlit app, open the "Training Evidence" tab to view all plot images and any exported JSON/CSV evaluation artifacts under outputs/.
+
 ## Deployment on Streamlit Cloud (Free)
 
 1. Push this repository to GitHub.
@@ -142,10 +151,10 @@ Deploy command:
 
 ```bash
 aws cloudformation deploy \
-	--stack-name candidatelens-stack \
-	--template-file aws/candidatelens-all-in-one-stack.json \
-	--parameter-overrides file://aws/candidatelens-parameters.example.json \
-	--capabilities CAPABILITY_NAMED_IAM
+  --stack-name candidatelens-stack \
+  --template-file aws/candidatelens-all-in-one-stack.json \
+  --parameter-overrides file://aws/candidatelens-parameters.example.json \
+  --capabilities CAPABILITY_NAMED_IAM
 ```
 
 If you already created your bucket and the 3 folders, set `ExistingArtifactsBucketName` in `aws/candidatelens-parameters.example.json`.
@@ -162,7 +171,7 @@ No separate frontend/backend split is required for this project version.
 
 If using AWS backend, set Streamlit secret or environment variable:
 
-- BACKEND_API_URL=https://your-api-domain
+- `BACKEND_API_URL=https://your-api-domain`
 
 ## Free-Tier Runtime Strategy
 
