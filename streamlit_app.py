@@ -615,7 +615,7 @@ with search_tab:
         unsafe_allow_html=True,
     )
 
-    # ── Upload batch of JSON profiles ──
+    # Upload batch of JSON profiles
     with st.expander("Import candidate profiles (JSON)", expanded=False):
         uploaded_json = st.file_uploader(
             "Upload extracted JSON files", type=["json"], accept_multiple_files=True, key="fr4_upload"
