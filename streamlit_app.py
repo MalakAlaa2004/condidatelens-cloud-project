@@ -459,9 +459,7 @@ def render_extraction_graphs(normalized: Dict[str, Any]) -> None:
     st.markdown("**Field Completeness (0/1)**")
     st.vega_lite_chart(
         {
-            "values": presence_data,
-        },
-        {
+            "data": {"values": presence_data},
             "mark": {"type": "bar", "cornerRadiusTopLeft": 4, "cornerRadiusTopRight": 4},
             "encoding": {
                 "x": {"field": "field", "type": "nominal", "sort": "-y", "axis": {"labelAngle": -30}},
@@ -484,9 +482,7 @@ def render_extraction_graphs(normalized: Dict[str, Any]) -> None:
         st.markdown("**Multi-value Field Density**")
         st.vega_lite_chart(
             {
-                "values": list_density_data,
-            },
-            {
+                "data": {"values": list_density_data},
                 "mark": {"type": "bar", "cornerRadiusTopLeft": 4, "cornerRadiusTopRight": 4, "color": "#ee9b00"},
                 "encoding": {
                     "x": {"field": "field", "type": "nominal", "sort": "-y", "axis": {"labelAngle": -30}},
