@@ -24,9 +24,53 @@
       "Type": "String",
       "Description": "The URI of the Docker image in ECR (e.g. 12345.dkr.ecr.us-east-1.amazonaws.com/candidatelens-backend:latest)",
       "Default": "878857434724.dkr.ecr.us-east-1.amazonaws.com/candidatelens-backend:latest"
+    },
+    "UseExistingArtifactsBucket": {
+      "Type": "String",
+      "Default": "true",
+      "AllowedValues": ["true", "false"]
+    },
+    "ExistingArtifactsBucketName": {
+      "Type": "String",
+      "Default": "candidatelens-artifacts-unique"
+    },
+    "CloudWatchNamespace": {
+      "Type": "String",
+      "Default": "CandidateLens/Inference"
+    },
+    "KeyPairName": { "Type": "String", "Default": "" },
+    "InstanceType": { "Type": "String", "Default": "" },
+    "RepoUrl": { "Type": "String", "Default": "" },
+    "RepoBranch": { "Type": "String", "Default": "" },
+    "GitHubToken": { "Type": "String", "Default": "" },
+    "HFToken": { "Type": "String", "Default": "" }
+  },
+  "Conditions": {
+    "CreateArtifactsBucket": {
+      "Fn::Equals": [{"Ref": "UseExistingArtifactsBucket"}, "false"]
     }
   },
   "Resources": {
+    "ArtifactsBucket": {
+      "Type": "AWS::S3::Bucket",
+      "Condition": "CreateArtifactsBucket",
+      "Properties": {
+        "BucketName": {
+          "Fn::Sub": "${ProjectPrefix}-artifacts"
+        }
+      }
+    },
+    "InferenceDashboard": {
+      "Type": "AWS::CloudWatch::Dashboard",
+      "Properties": {
+        "DashboardName": {
+          "Fn::Sub": "${ProjectPrefix}-fargate-dashboard"
+        },
+        "DashboardBody": {
+          "Fn::Sub": "{\"widgets\":[{\"type\":\"metric\",\"x\":0,\"y\":0,\"width\":8,\"height\":6,\"properties\":{\"title\":\"RequestsCount\",\"metrics\":[[\"${CloudWatchNamespace}\",\"RequestsCount\"]],\"stat\":\"Sum\",\"period\":60,\"region\":\"${AWS::Region}\"}}]}"
+        }
+      }
+    },
     "FargateSecurityGroup": {
       "Type": "AWS::EC2::SecurityGroup",
       "Properties": {
