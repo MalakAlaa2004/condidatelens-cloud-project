@@ -1,0 +1,40 @@
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python caches and build artifacts
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Temporary Office files
+~$*.pptx
+~$*.docx
+~$*.xlsx
+
+# Local env/secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Runtime outputs
+outputs/
+logs/
+*.log
+
+# Keep CloudFormation parameter examples tracked
+# (do not ignore aws/*.json)

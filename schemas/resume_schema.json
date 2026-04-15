@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CandidateLensResumeExtraction",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "Name",
+    "Email Address",
+    "Location",
+    "Companies worked at",
+    "Designation",
+    "Degree",
+    "College Name",
+    "Graduation Year",
+    "Skills",
+    "Years of Experience"
+  ],
+  "properties": {
+    "Name": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "Email Address": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "Location": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "Companies worked at": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "Designation": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "Degree": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "College Name": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "Graduation Year": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "Skills": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "Years of Experience": {
+      "type": ["string", "null"],
+      "minLength": 1
+    }
+  }
+}

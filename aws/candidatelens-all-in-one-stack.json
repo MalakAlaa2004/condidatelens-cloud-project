@@ -1,0 +1,389 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "CandidateLens all-in-one stack: EC2 backend host, IAM permissions, S3 artifacts, and CloudWatch dashboard.",
+  "Parameters": {
+    "ProjectPrefix": {
+      "Type": "String",
+      "Default": "candidatelens",
+      "AllowedPattern": "[a-z0-9-]+",
+      "Description": "Lowercase prefix for named resources."
+    },
+    "VpcId": {
+      "Type": "AWS::EC2::VPC::Id",
+      "Description": "VPC where the backend instance will run."
+    },
+    "SubnetId": {
+      "Type": "AWS::EC2::Subnet::Id",
+      "Description": "Subnet for the backend EC2 instance (public subnet recommended for quick demo)."
+    },
+    "KeyPairName": {
+      "Type": "AWS::EC2::KeyPair::KeyName",
+      "Description": "EC2 key pair for SSH access."
+    },
+    "AllowedCidr": {
+      "Type": "String",
+      "Default": "0.0.0.0/0",
+      "Description": "CIDR allowed to access port 8000 and SSH. Replace with your IP range for safety."
+    },
+    "InstanceType": {
+      "Type": "String",
+      "Default": "g4dn.xlarge",
+      "AllowedValues": [
+        "g4dn.xlarge",
+        "g5.xlarge",
+        "g6.xlarge",
+        "t3.large",
+        "t3.xlarge"
+      ],
+      "Description": "Use GPU instance types for model performance; t3 types are CPU fallback."
+    },
+    "AmiId": {
+      "Type": "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>",
+      "Default": "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64",
+      "Description": "Base AMI from SSM public parameters."
+    },
+    "RepoUrl": {
+      "Type": "String",
+      "Default": "https://github.com/REPLACE_WITH_YOUR_USER/REPLACE_WITH_YOUR_REPO.git",
+      "Description": "Git repo URL containing CandidateLens code."
+    },
+    "RepoBranch": {
+      "Type": "String",
+      "Default": "main",
+      "Description": "Git branch to deploy."
+    },
+    "CloudWatchNamespace": {
+      "Type": "String",
+      "Default": "CandidateLens/Inference",
+      "Description": "CloudWatch namespace used by backend metric hooks."
+    },
+    "ExistingArtifactsBucketName": {
+      "Type": "String",
+      "Default": "",
+      "Description": "If provided, stack will reuse this S3 bucket and skip creating a new one."
+    }
+  },
+  "Conditions": {
+    "UseExistingArtifactsBucket": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "ExistingArtifactsBucketName"
+            },
+            ""
+          ]
+        }
+      ]
+    },
+    "CreateArtifactsBucket": {
+      "Fn::Equals": [
+        {
+          "Ref": "ExistingArtifactsBucketName"
+        },
+        ""
+      ]
+    }
+  },
+  "Resources": {
+    "ArtifactsBucket": {
+      "Type": "AWS::S3::Bucket",
+      "Condition": "CreateArtifactsBucket",
+      "Properties": {
+        "BucketName": {
+          "Fn::Sub": "${ProjectPrefix}-${AWS::AccountId}-${AWS::Region}-artifacts"
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "VersioningConfiguration": {
+          "Status": "Enabled"
+        }
+      }
+    },
+    "BackendLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/${ProjectPrefix}/backend"
+        },
+        "RetentionInDays": 14
+      }
+    },
+    "BackendRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": {
+          "Fn::Sub": "${ProjectPrefix}-ec2-role"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ec2.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "CandidateLensRuntimePolicy",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "S3ListBucket",
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:ListBucket"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::If": [
+                        "UseExistingArtifactsBucket",
+                        {
+                          "Fn::Sub": "arn:aws:s3:::${ExistingArtifactsBucketName}"
+                        },
+                        {
+                          "Fn::GetAtt": [
+                            "ArtifactsBucket",
+                            "Arn"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "Sid": "S3ObjectRW",
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject",
+                    "s3:PutObject",
+                    "s3:DeleteObject"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::If": [
+                        "UseExistingArtifactsBucket",
+                        {
+                          "Fn::Sub": "arn:aws:s3:::${ExistingArtifactsBucketName}/*"
+                        },
+                        {
+                          "Fn::Sub": "${ArtifactsBucket.Arn}/*"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "Sid": "CloudWatchPutMetrics",
+                  "Effect": "Allow",
+                  "Action": [
+                    "cloudwatch:PutMetricData"
+                  ],
+                  "Resource": "*",
+                  "Condition": {
+                    "StringEquals": {
+                      "cloudwatch:namespace": {
+                        "Ref": "CloudWatchNamespace"
+                      }
+                    }
+                  }
+                },
+                {
+                  "Sid": "CloudWatchLogsWrite",
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogGroup",
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "BackendInstanceProfile": {
+      "Type": "AWS::IAM::InstanceProfile",
+      "Properties": {
+        "InstanceProfileName": {
+          "Fn::Sub": "${ProjectPrefix}-instance-profile"
+        },
+        "Roles": [
+          {
+            "Ref": "BackendRole"
+          }
+        ]
+      }
+    },
+    "BackendSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "GroupDescription": "CandidateLens backend access",
+        "VpcId": {
+          "Ref": "VpcId"
+        },
+        "SecurityGroupIngress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 22,
+            "ToPort": 22,
+            "CidrIp": {
+              "Ref": "AllowedCidr"
+            }
+          },
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 8000,
+            "ToPort": 8000,
+            "CidrIp": {
+              "Ref": "AllowedCidr"
+            }
+          }
+        ],
+        "SecurityGroupEgress": [
+          {
+            "IpProtocol": "-1",
+            "CidrIp": "0.0.0.0/0"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": {
+              "Fn::Sub": "${ProjectPrefix}-backend-sg"
+            }
+          }
+        ]
+      }
+    },
+    "BackendInstance": {
+      "Type": "AWS::EC2::Instance",
+      "Properties": {
+        "ImageId": {
+          "Ref": "AmiId"
+        },
+        "InstanceType": {
+          "Ref": "InstanceType"
+        },
+        "KeyName": {
+          "Ref": "KeyPairName"
+        },
+        "IamInstanceProfile": {
+          "Ref": "BackendInstanceProfile"
+        },
+        "NetworkInterfaces": [
+          {
+            "AssociatePublicIpAddress": true,
+            "DeleteOnTermination": true,
+            "DeviceIndex": "0",
+            "GroupSet": [
+              {
+                "Ref": "BackendSecurityGroup"
+              }
+            ],
+            "SubnetId": {
+              "Ref": "SubnetId"
+            }
+          }
+        ],
+        "BlockDeviceMappings": [
+          {
+            "DeviceName": "/dev/xvda",
+            "Ebs": {
+              "VolumeSize": 40,
+              "VolumeType": "gp3",
+              "DeleteOnTermination": true
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": {
+              "Fn::Sub": "${ProjectPrefix}-backend"
+            }
+          }
+        ],
+        "UserData": {
+          "Fn::Base64": {
+            "Fn::Sub": "#!/bin/bash\nset -euxo pipefail\n\n# Basic runtime tools\ndnf update -y\ndnf install -y git python3 python3-pip\n\n# App checkout\nmkdir -p /opt/candidatelens\ncd /opt/candidatelens\nif [ ! -d .git ]; then\n  git clone -b ${RepoBranch} ${RepoUrl} .\nelse\n  git fetch origin\n  git checkout ${RepoBranch}\n  git pull\nfi\n\npython3 -m venv .venv\nsource .venv/bin/activate\npip install --upgrade pip\npip install -r requirements.txt\n\ncat > /etc/systemd/system/candidatelens-backend.service << 'EOF'\n[Unit]\nDescription=CandidateLens Backend API\nAfter=network.target\n\n[Service]\nType=simple\nWorkingDirectory=/opt/candidatelens\nEnvironment=ENABLE_CLOUDWATCH_METRICS=true\nEnvironment=AWS_REGION=${AWS::Region}\nEnvironment=CLOUDWATCH_NAMESPACE=${CloudWatchNamespace}\nEnvironment=BACKEND_HOST=0.0.0.0\nEnvironment=BACKEND_PORT=8000\nExecStart=/opt/candidatelens/.venv/bin/python /opt/candidatelens/run_backend_api.py\nRestart=always\nRestartSec=5\n\n[Install]\nWantedBy=multi-user.target\nEOF\n\nsystemctl daemon-reload\nsystemctl enable candidatelens-backend\nsystemctl restart candidatelens-backend\n"
+          }
+        }
+      }
+    },
+    "InferenceDashboard": {
+      "Type": "AWS::CloudWatch::Dashboard",
+      "Properties": {
+        "DashboardName": {
+          "Fn::Sub": "${ProjectPrefix}-inference-dashboard"
+        },
+        "DashboardBody": {
+          "Fn::Sub": "{\"widgets\":[{\"type\":\"metric\",\"x\":0,\"y\":0,\"width\":8,\"height\":6,\"properties\":{\"title\":\"RequestsCount\",\"metrics\":[[\"${CloudWatchNamespace}\",\"RequestsCount\"]],\"stat\":\"Sum\",\"period\":60,\"region\":\"${AWS::Region}\"}},{\"type\":\"metric\",\"x\":8,\"y\":0,\"width\":8,\"height\":6,\"properties\":{\"title\":\"JSONValidityRate\",\"metrics\":[[\"${CloudWatchNamespace}\",\"JSONValidityRate\"]],\"stat\":\"Average\",\"period\":60,\"region\":\"${AWS::Region}\"}},{\"type\":\"metric\",\"x\":16,\"y\":0,\"width\":8,\"height\":6,\"properties\":{\"title\":\"LatencyMs\",\"metrics\":[[\"${CloudWatchNamespace}\",\"LatencyMs\"]],\"stat\":\"Average\",\"period\":60,\"region\":\"${AWS::Region}\"}}]}"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "BackendPublicIP": {
+      "Description": "Public IP of backend host",
+      "Value": {
+        "Fn::GetAtt": [
+          "BackendInstance",
+          "PublicIp"
+        ]
+      }
+    },
+    "BackendHealthURL": {
+      "Description": "Health endpoint",
+      "Value": {
+        "Fn::Sub": "http://${BackendInstance.PublicIp}:8000/health"
+      }
+    },
+    "BackendExtractURL": {
+      "Description": "Inference endpoint",
+      "Value": {
+        "Fn::Sub": "http://${BackendInstance.PublicIp}:8000/extract"
+      }
+    },
+    "ArtifactsBucketName": {
+      "Description": "S3 bucket for adapters and artifacts",
+      "Value": {
+        "Fn::If": [
+          "UseExistingArtifactsBucket",
+          {
+            "Ref": "ExistingArtifactsBucketName"
+          },
+          {
+            "Ref": "ArtifactsBucket"
+          }
+        ]
+      }
+    },
+    "CloudWatchDashboardName": {
+      "Description": "Dashboard name for inference metrics",
+      "Value": {
+        "Ref": "InferenceDashboard"
+      }
+    }
+  }
+}

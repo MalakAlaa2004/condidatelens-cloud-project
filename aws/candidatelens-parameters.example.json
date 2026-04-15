@@ -1,0 +1,42 @@
+[
+  {
+    "ParameterKey": "ProjectPrefix",
+    "ParameterValue": "candidatelens-artifacts-unique-suffix"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "vpc-REPLACE_ME"
+  },
+  {
+    "ParameterKey": "SubnetId",
+    "ParameterValue": "subnet-REPLACE_ME"
+  },
+  {
+    "ParameterKey": "KeyPairName",
+    "ParameterValue": "REPLACE_ME"
+  },
+  {
+    "ParameterKey": "AllowedCidr",
+    "ParameterValue": "0.0.0.0/0"
+  },
+  {
+    "ParameterKey": "InstanceType",
+    "ParameterValue": "g4dn.xlarge"
+  },
+  {
+    "ParameterKey": "RepoUrl",
+    "ParameterValue": "https://github.com/REPLACE_WITH_YOUR_USER/REPLACE_WITH_YOUR_REPO.git"
+  },
+  {
+    "ParameterKey": "RepoBranch",
+    "ParameterValue": "main"
+  },
+  {
+    "ParameterKey": "CloudWatchNamespace",
+    "ParameterValue": "CandidateLens/Inference"
+  },
+  {
+    "ParameterKey": "ExistingArtifactsBucketName",
+    "ParameterValue": "candidatelens-artifacts-unique-suffix"
+  }
+]
