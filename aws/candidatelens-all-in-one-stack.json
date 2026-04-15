@@ -61,6 +61,12 @@
       "Type": "String",
       "Default": "",
       "Description": "If provided, stack will reuse this S3 bucket and skip creating a new one."
+    },
+    "GitHubToken": {
+      "Type": "String",
+      "Default": "",
+      "NoEcho": true,
+      "Description": "GitHub personal access token for cloning private repos. Leave empty for public repos."
     }
   },
   "Conditions": {
@@ -326,7 +332,7 @@
         ],
         "UserData": {
           "Fn::Base64": {
-            "Fn::Sub": "#!/bin/bash\nset -euxo pipefail\n\n# Basic runtime tools\ndnf update -y\ndnf install -y git python3 python3-pip\n\n# App checkout\nmkdir -p /opt/candidatelens\ncd /opt/candidatelens\nif [ ! -d .git ]; then\n  git clone -b ${RepoBranch} ${RepoUrl} .\nelse\n  git fetch origin\n  git checkout ${RepoBranch}\n  git pull\nfi\n\npython3 -m venv .venv\nsource .venv/bin/activate\npip install --upgrade pip\npip install -r requirements.txt\n\ncat > /etc/systemd/system/candidatelens-backend.service << 'EOF'\n[Unit]\nDescription=CandidateLens Backend API\nAfter=network.target\n\n[Service]\nType=simple\nWorkingDirectory=/opt/candidatelens\nEnvironment=ENABLE_CLOUDWATCH_METRICS=true\nEnvironment=AWS_REGION=${AWS::Region}\nEnvironment=CLOUDWATCH_NAMESPACE=${CloudWatchNamespace}\nEnvironment=BACKEND_HOST=0.0.0.0\nEnvironment=BACKEND_PORT=8000\nExecStart=/opt/candidatelens/.venv/bin/python /opt/candidatelens/run_backend_api.py\nRestart=always\nRestartSec=5\n\n[Install]\nWantedBy=multi-user.target\nEOF\n\nsystemctl daemon-reload\nsystemctl enable candidatelens-backend\nsystemctl restart candidatelens-backend\n"
+            "Fn::Sub": "#!/bin/bash\nset -euxo pipefail\n\n# Basic runtime tools\ndnf update -y\ndnf install -y git python3 python3-pip\n\n# Build clone URL (supports private repos via token)\nGIT_TOKEN='${GitHubToken}'\nif [ -n \"$GIT_TOKEN\" ]; then\n  CLONE_URL=$(echo '${RepoUrl}' | sed \"s|https://|https://$GIT_TOKEN@|\")\nelse\n  CLONE_URL='${RepoUrl}'\nfi\n\n# App checkout\nmkdir -p /opt/candidatelens\ncd /opt/candidatelens\nif [ ! -d .git ]; then\n  git clone -b ${RepoBranch} $CLONE_URL .\nelse\n  git fetch origin\n  git checkout ${RepoBranch}\n  git pull\nfi\n\npython3 -m venv .venv\nsource .venv/bin/activate\npip install --upgrade pip\npip install -r requirements.txt\n\ncat > /etc/systemd/system/candidatelens-backend.service << 'EOF'\n[Unit]\nDescription=CandidateLens Backend API\nAfter=network.target\n\n[Service]\nType=simple\nWorkingDirectory=/opt/candidatelens\nEnvironment=ENABLE_CLOUDWATCH_METRICS=true\nEnvironment=AWS_REGION=${AWS::Region}\nEnvironment=CLOUDWATCH_NAMESPACE=${CloudWatchNamespace}\nEnvironment=BACKEND_HOST=0.0.0.0\nEnvironment=BACKEND_PORT=8000\nExecStart=/opt/candidatelens/.venv/bin/python /opt/candidatelens/run_backend_api.py\nRestart=always\nRestartSec=5\n\n[Install]\nWantedBy=multi-user.target\nEOF\n\nsystemctl daemon-reload\nsystemctl enable candidatelens-backend\nsystemctl restart candidatelens-backend\n"
           }
         }
       }

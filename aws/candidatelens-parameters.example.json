@@ -38,5 +38,9 @@
   {
     "ParameterKey": "ExistingArtifactsBucketName",
     "ParameterValue": "candidatelens-artifacts-unique-suffix"
+  },
+  {
+    "ParameterKey": "GitHubToken",
+    "ParameterValue": "ghp_PASTE_YOUR_TOKEN_HERE"
   }
 ]
