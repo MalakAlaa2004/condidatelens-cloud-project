@@ -135,7 +135,6 @@
     "BackendLoadBalancer": {
       "Type": "AWS::ElasticLoadBalancingV2::LoadBalancer",
       "Properties": {
-        "Name": { "Fn::Sub": "${ProjectPrefix}-alb" },
         "Subnets": [
           { "Ref": "SubnetId" },
           { "Ref": "SubnetId2" }
@@ -146,7 +145,6 @@
     "BackendTargetGroup": {
       "Type": "AWS::ElasticLoadBalancingV2::TargetGroup",
       "Properties": {
-        "Name": { "Fn::Sub": "${ProjectPrefix}-tg" },
         "VpcId": { "Ref": "VpcId" },
         "Port": 8000,
         "Protocol": "HTTP",
@@ -226,6 +224,7 @@
     },
     "BackendService": {
       "Type": "AWS::ECS::Service",
+      "DependsOn": ["BackendListener"],
       "Properties": {
         "Cluster": {
           "Ref": "BackendCluster"

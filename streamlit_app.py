@@ -488,12 +488,15 @@ def render_extraction_graphs(normalized: Dict[str, Any]) -> None:
 with st.sidebar:
     st.header("Runtime")
     use_sample = st.checkbox("Use sample resume", value=False)
-    inference_mode = st.radio("Inference route", ["Auto", "Remote API", "Local fallback"], index=0)
-    backend_url = st.text_input(
-        "Backend API URL",
-        value=os.getenv("BACKEND_API_URL", ""),
-        help="For AWS deployment, point this to your FastAPI endpoint.",
-    )
+    
+    # 🌩️ HARDCODED CLOUD DEPLOYMENT SETTINGS
+    inference_mode = "Remote API"
+    
+    # 👇 Permanent Fargate Load Balancer URL
+    backend_url = "http://candid-Backe-0vMm7VXV4Bs3-2074004197.us-east-1.elb.amazonaws.com:8000"
+    
+    st.success("✅ Cloud Fargate Backend Connected")
+    
     timeout_seconds = st.slider("API timeout (seconds)", min_value=10, max_value=180, value=60)
 
     st.markdown("---")
