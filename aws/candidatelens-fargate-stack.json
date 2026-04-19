@@ -63,6 +63,53 @@
         }
       }
     },
+    "ResumesDatabase": {
+      "Type": "AWS::DynamoDB::Table",
+      "Properties": {
+        "TableName": {
+          "Fn::Sub": "${ProjectPrefix}-resumes-db"
+        },
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "CandidateId",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "CandidateId",
+            "KeyType": "HASH"
+          }
+        ],
+        "BillingMode": "PAY_PER_REQUEST"
+      }
+    },
+    "HighCpuAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": {
+          "Fn::Sub": "${ProjectPrefix}-high-cpu-alarm"
+        },
+        "AlarmDescription": "Triggers if CPU utilization exceeds 80% for 3 minutes",
+        "Namespace": "AWS/ECS",
+        "MetricName": "CPUUtilization",
+        "Dimensions": [
+          {
+            "Name": "ClusterName",
+            "Value": { "Ref": "BackendCluster" }
+          },
+          {
+            "Name": "ServiceName",
+            "Value": { "Fn::GetAtt": ["BackendService", "Name"] }
+          }
+        ],
+        "Statistic": "Average",
+        "Period": 60,
+        "EvaluationPeriods": 3,
+        "Threshold": 80,
+        "ComparisonOperator": "GreaterThanThreshold"
+      }
+    },
     "InferenceDashboard": {
       "Type": "AWS::CloudWatch::Dashboard",
       "Properties": {
