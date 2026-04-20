@@ -66,3 +66,23 @@ aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster -
 
 *That's literally it.* No downloading IPs, no editing Python files, no pushing to GitHub. Just run the "Start" command, wait about 1-2 minutes for Fargate to boot the container, and go directly to your Streamlit Community link.
 my permenant link http://candid-Backe-0vMm7VXV4Bs3-2074004197.us-east-1.elb.amazonaws.com:8000
+______________________________________________________________________________
+Exactly! You **never** have to re-deploy, `docker build`, or run CloudFormation ever again. The hard part is permanently over. 
+
+Because we used the Load Balancer, your Streamlit code will always know where to point, even if the Fargate server is asleep!
+
+Here are the only two commands you ever need to use from this moment forward. Save these somewhere safe:
+
+### 🔴 Sleep the Server (Do this right now to stop AWS billing)
+Run this command. AWS will immediately delete the active container, dropping your computing bill to $0.00 while you wait for your presentation:
+```powershell
+aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster --service candidatelens-artifacts-unique-suffix-service --desired-count 0
+```
+
+### 🟢 Wake the Server (Do this on presentation day)
+About 2 minutes before you present to your supervisor, run this command. AWS will automatically wake up the Fargate container, reconnect it to the Load Balancer, and your Streamlit app will magically start working again without you touching any code!
+```powershell
+aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster --service candidatelens-artifacts-unique-suffix-service --desired-count 1
+```
+
+Run the "Sleep" command right now to secure your wallet, and get some well-deserved rest!
