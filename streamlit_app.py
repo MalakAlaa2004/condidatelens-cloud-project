@@ -554,25 +554,34 @@ def _execute_inference_flow(url: str, mode_label: str, r_text: str) -> None:
 
 
 with result_tab:
-    fargate_tab, colab_tab = st.tabs(["☁️ AWS Fargate Backend", "⚡ Google Colab GPU"])
+    fargate_tab, colab_tab, sagemaker_tab = st.tabs(["☁️ AWS Fargate", "⚡ Google Colab", "🏆 Professional SageMaker GPU"])
     
     with fargate_tab:
-        st.success("Connected to permanent AWS Fargate infrastructure.")
+        st.success("Connected to permanent AWS Fargate infrastructure (Standard Speed).")
         fargate_url = "http://candid-Backe-0vMm7VXV4Bs3-2074004197.us-east-1.elb.amazonaws.com:8000"
         run_fargate = st.button("Run on AWS Fargate", type="primary", use_container_width=True)
         if run_fargate:
             _execute_inference_flow(fargate_url, "AWS Fargate", resume_input)
 
     with colab_tab:
+        st.info("💡 Use this for free GPU speed when your Colab runtime is active.")
         colab_url = st.text_input("Paste your Colab URL here", placeholder="https://xxxx-xxxx.loca.lt")
-        if not colab_url:
-            st.info("💡 Run your Colab notebook first to get a URL.")
-        run_colab = st.button("Run on Google Colab (Fast)", type="primary", use_container_width=True)
+        run_colab = st.button("Run on Google Colab", type="primary", use_container_width=True)
         if run_colab:
             if not colab_url:
                 st.error("Please provide a Colab URL first.")
             else:
                 _execute_inference_flow(colab_url, "Google Colab", resume_input)
+
+    with sagemaker_tab:
+        st.subheader("High-Performance GPU Endpoint")
+        st.markdown("This uses dedicated AWS SageMaker hardware ($0.73/hr). Ideal for your final presentation.")
+        ep_name = st.text_input("Endpoint Name", value="candidatelens-gpu-final")
+        run_sm = st.button("Run on SageMaker GPU (Instant)", type="primary", use_container_width=True)
+        
+        if run_sm:
+            st.warning("Note: SageMaker integration requires the 'sagemaker' python SDK on the server.")
+            _execute_inference_flow(f"/sagemaker/{ep_name}", "SageMaker GPU", resume_input)
 
 
 # ── FR4: Candidate Search & Filter ──────────────────────────────────
