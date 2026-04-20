@@ -464,6 +464,9 @@ def render_extraction_graphs(normalized: Dict[str, Any]) -> None:
 
 
 with st.sidebar:
+    st.header("Resume Input")
+    use_sample = st.checkbox("Use sample resume", value=False)
+    
     # 🌩️ Advanced Settings Moved to Sidebar
     with st.expander("Runtime Settings"):
         timeout_seconds = st.slider("API timeout (seconds)", min_value=30, max_value=600, value=300)
