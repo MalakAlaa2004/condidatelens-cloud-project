@@ -224,8 +224,8 @@
         "RequiresCompatibilities": [
           "FARGATE"
         ],
-        "Cpu": "2048",
-        "Memory": "16384",
+        "Cpu": "8192",
+        "Memory": "32768",
         "ExecutionRoleArn": {
           "Fn::GetAtt": [
             "EcsTaskExecutionRole",
