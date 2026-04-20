@@ -464,22 +464,8 @@ def render_extraction_graphs(normalized: Dict[str, Any]) -> None:
 
 
 with st.sidebar:
-    st.header("Runtime")
-    use_sample = st.checkbox("Use sample resume", value=False)
-    
-    # 🌩️ CONNECTION SETTINGS
-    connection_mode = st.radio("Connection Mode", ["AWS Fargate (Always On)", "Google Colab (GPU Speed)"], index=0)
-    
-    if connection_mode == "Google Colab (GPU Speed)":
-        backend_url = st.text_input("Colab URL", placeholder="https://xxxx-xxxx.loca.lt")
-        if not backend_url:
-            st.warning("Please paste your Colab tunnel URL above.")
-    else:
-        # 👇 Permanent Fargate Load Balancer URL
-        backend_url = "http://candid-Backe-0vMm7VXV4Bs3-2074004197.us-east-1.elb.amazonaws.com:8000"
-        st.success("✅ Cloud Fargate Backend Connected")
-    
-    with st.expander("Advanced Settings"):
+    # 🌩️ Advanced Settings Moved to Sidebar
+    with st.expander("Runtime Settings"):
         timeout_seconds = st.slider("API timeout (seconds)", min_value=30, max_value=600, value=300)
 
     st.markdown("---")
@@ -522,83 +508,71 @@ def _add_to_candidate_pool(normalized: Dict[str, Any]) -> None:
     st.session_state.candidate_pool.append(normalized)
 
 
+def _execute_inference_flow(url: str, mode_label: str, r_text: str) -> None:
+    # This helper will be used by both tabs
+    if not r_text.strip():
+        st.error("Please provide resume text first.")
+        return
+
+    st.markdown(f"### Results ({mode_label})")
+    with st.spinner(f"Inference in progress on {mode_label}..."):
+        start = time.perf_counter()
+        try:
+            result, route_used = run_inference("Remote API", url.strip(), timeout_seconds, r_text)
+        except Exception as ex:
+            st.error(f"Inference failed: {ex}")
+            return
+        latency = time.perf_counter() - start
+
+    # Auto-add valid extractions
+    if result["is_valid"]:
+        _add_to_candidate_pool(result["normalized"])
+
+    k1, k2, k3 = st.columns(3)
+    with k1:
+        st.markdown(f"<div class='kpi'><div class='kpi-label'>Backend</div><div class='kpi-value'>{mode_label}</div></div>", unsafe_allow_html=True)
+    with k2:
+        st.markdown(f"<div class='kpi'><div class='kpi-label'>Latency</div><div class='kpi-value'>{latency:.2f}s</div></div>", unsafe_allow_html=True)
+    with k3:
+        validity = "Valid" if result["is_valid"] else "Invalid"
+        st.markdown(f"<div class='kpi'><div class='kpi-label'>Schema</div><div class='kpi-value'>{validity}</div></div>", unsafe_allow_html=True)
+
+    left, right = st.columns([1.2, 1])
+    with left:
+        st.subheader("Highlighted Resume")
+        render_highlighted_resume(r_text, result["normalized"])
+        st.subheader("Structured Output")
+        st.json(result["normalized"])
+
+    with right:
+        st.subheader("Entity Legend")
+        for entity_name, color in ENTITY_COLORS.items():
+            st.markdown(f"<span style='display:inline-block;width:0.85rem;height:0.85rem;background:{color};border-radius:0.2rem;margin-right:0.5rem;'></span>{entity_name}", unsafe_allow_html=True)
+
+    render_extraction_graphs(result["normalized"])
+    st.markdown("---")
+
+
 with result_tab:
-    run_btn = st.button("Extract Structured JSON", type="primary", use_container_width=True)
+    fargate_tab, colab_tab = st.tabs(["☁️ AWS Fargate Backend", "⚡ Google Colab GPU"])
+    
+    with fargate_tab:
+        st.success("Connected to permanent AWS Fargate infrastructure.")
+        fargate_url = "http://candid-Backe-0vMm7VXV4Bs3-2074004197.us-east-1.elb.amazonaws.com:8000"
+        run_fargate = st.button("Run on AWS Fargate", type="primary", use_container_width=True)
+        if run_fargate:
+            _execute_inference_flow(fargate_url, "AWS Fargate", resume_input)
 
-    if run_btn:
-        if not resume_input.strip():
-            st.error("Please provide resume text first.")
-        else:
-            with st.spinner("Running extraction..."):
-                start = time.perf_counter()
-                try:
-                    result, route_used = run_inference(inference_mode, backend_url.strip(), timeout_seconds, resume_input)
-                except Exception as ex:
-                    st.error(str(ex))
-                    st.stop()
-                latency = time.perf_counter() - start
-
-            # Auto-add valid extractions to candidate pool (FR4)
-            if result["is_valid"]:
-                _add_to_candidate_pool(result["normalized"])
-
-            k1, k2, k3 = st.columns(3)
-            with k1:
-                st.markdown(
-                    "<div class='kpi'><div class='kpi-label'>Route</div><div class='kpi-value'>"
-                    + route_used.title()
-                    + "</div></div>",
-                    unsafe_allow_html=True,
-                )
-            with k2:
-                st.markdown(
-                    "<div class='kpi'><div class='kpi-label'>Latency</div><div class='kpi-value'>"
-                    + f"{latency:.2f}s"
-                    + "</div></div>",
-                    unsafe_allow_html=True,
-                )
-            with k3:
-                validity = "Valid" if result["is_valid"] else "Invalid"
-                st.markdown(
-                    "<div class='kpi'><div class='kpi-label'>Schema</div><div class='kpi-value'>"
-                    + validity
-                    + "</div></div>",
-                    unsafe_allow_html=True,
-                )
-
-            left, right = st.columns([1.2, 1])
-            with left:
-                st.subheader("Highlighted Resume")
-                render_highlighted_resume(resume_input, result["normalized"])
-
-                st.subheader("Structured Output")
-                st.json(result["normalized"])
-
-                payload = json.dumps(result["normalized"], indent=2)
-                st.download_button(
-                    label="Download JSON",
-                    data=payload,
-                    file_name="resume_extraction.json",
-                    mime="application/json",
-                )
-
-            with right:
-                st.subheader("Validation Details")
-                _ = st.success("Valid JSON schema") if result.get("is_valid") else st.error("Schema validation failed")
-                
-                if result.get("validation_errors"):
-                    for err in result["validation_errors"]:
-                        st.write(f"- {err}")
-
-                st.subheader("Entity Legend")
-                for entity_name, color in ENTITY_COLORS.items():
-                    st.markdown(
-                        f"<span style='display:inline-block;width:0.85rem;height:0.85rem;background:{color};border-radius:0.2rem;margin-right:0.5rem;'></span>{entity_name}",
-                        unsafe_allow_html=True,
-                    )
-
-
-            render_extraction_graphs(result["normalized"])
+    with colab_tab:
+        colab_url = st.text_input("Paste your Colab URL here", placeholder="https://xxxx-xxxx.loca.lt")
+        if not colab_url:
+            st.info("💡 Run your Colab notebook first to get a URL.")
+        run_colab = st.button("Run on Google Colab (Fast)", type="primary", use_container_width=True)
+        if run_colab:
+            if not colab_url:
+                st.error("Please provide a Colab URL first.")
+            else:
+                _execute_inference_flow(colab_url, "Google Colab", resume_input)
 
 
 # ── FR4: Candidate Search & Filter ──────────────────────────────────
