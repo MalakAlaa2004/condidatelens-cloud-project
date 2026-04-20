@@ -7,7 +7,8 @@ This project is designed and deployed using a completely modern, high-availabili
 
 ### 1. The Stack
 * **Frontend:** Deployed via Streamlit Community Cloud (SaaS Delivery).
-* **Backend:** Serverless AWS Fargate Container (2 vCPUs, 8GB RAM).
+* **Backend:** High-Performance AWS Fargate Cluster (8 vCPUs, 32GB RAM).
+* **AI Model:** Fine-tuned Phi-3.5-mini 4-bit LoRA Adapter.
 * **Database:** Serverless AWS DynamoDB (`ResumesDatabase`).
 
 ### 2. Network & Reliability Mapping
@@ -29,12 +30,14 @@ The entire backend infrastructure is defined as Infrastructure as Code (IaC) via
 ### To Turn the Architecture ON (Before Demos):
 Run this in the terminal. Wait 2 minutes for the Load Balancer to verify the container health, and the Streamlit Frontend will automatically reconnect!
 ```bash
+# Wake up the High-Performance Cluster
 aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster --service candidatelens-artifacts-unique-suffix-service --desired-count 1
 ```
 
 ### To Turn the Architecture OFF (Cost Savings):
 Run this in the terminal after finishing demonstrations to drop the infrastructure cost to $0.00.
 ```bash
+# Put the System to Sleep (Zero Cost)
 aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster --service candidatelens-artifacts-unique-suffix-service --desired-count 0
 ```
 

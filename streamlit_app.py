@@ -557,24 +557,19 @@ def _execute_inference_flow(url: str, mode_label: str, r_text: str) -> None:
 
 
 with result_tab:
-    fargate_tab, colab_tab = st.tabs(["☁️ AWS Fargate", "⚡ Google Colab"])
+    st.subheader("🚀 Production Inference Engine")
+    st.success("Connected to High-Performance AWS Fargate Cluster (8 vCPU / 32GB RAM).")
     
-    with fargate_tab:
-        st.success("Connected to permanent AWS Fargate infrastructure (Standard Speed).")
-        fargate_url = "http://candid-Backe-0vMm7VXV4Bs3-2074004197.us-east-1.elb.amazonaws.com:8000"
-        run_fargate = st.button("Run on AWS Fargate", type="primary", use_container_width=True)
-        if run_fargate:
-            _execute_inference_flow(fargate_url, "AWS Fargate", resume_input)
+    fargate_url = "http://candid-Backe-0vMm7VXV4Bs3-2074004197.us-east-1.elb.amazonaws.com:8000"
+    
+    col1, col2 = st.columns([2, 1])
+    with col1:
+        run_fargate = st.button("🚀 Start Deep Extraction", type="primary", use_container_width=True)
+    with col2:
+        st.info("⚡ Beast Mode Active")
 
-    with colab_tab:
-        st.info("💡 Use this for free GPU speed when your Colab runtime is active.")
-        colab_url = st.text_input("Paste your Colab URL here", placeholder="https://xxxx-xxxx.loca.lt")
-        run_colab = st.button("Run on Google Colab", type="primary", use_container_width=True)
-        if run_colab:
-            if not colab_url:
-                st.error("Please provide a Colab URL first.")
-            else:
-                _execute_inference_flow(colab_url, "Google Colab", resume_input)
+    if run_fargate:
+        _execute_inference_flow(fargate_url, "AWS Production", resume_input)
 
 
 # ── FR4: Candidate Search & Filter ──────────────────────────────────
