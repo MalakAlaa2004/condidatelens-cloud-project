@@ -467,13 +467,17 @@ with st.sidebar:
     st.header("Runtime")
     use_sample = st.checkbox("Use sample resume", value=False)
     
-    # 🌩️ HARDCODED CLOUD DEPLOYMENT SETTINGS
-    inference_mode = "Remote API"
+    # 🌩️ CONNECTION SETTINGS
+    connection_mode = st.radio("Connection Mode", ["AWS Fargate (Always On)", "Google Colab (GPU Speed)"], index=0)
     
-    # 👇 Permanent Fargate Load Balancer URL
-    backend_url = "http://candid-Backe-0vMm7VXV4Bs3-2074004197.us-east-1.elb.amazonaws.com:8000"
-    
-    st.success("✅ Cloud Fargate Backend Connected")
+    if connection_mode == "Google Colab (GPU Speed)":
+        backend_url = st.text_input("Colab URL", placeholder="https://xxxx-xxxx.loca.lt")
+        if not backend_url:
+            st.warning("Please paste your Colab tunnel URL above.")
+    else:
+        # 👇 Permanent Fargate Load Balancer URL
+        backend_url = "http://candid-Backe-0vMm7VXV4Bs3-2074004197.us-east-1.elb.amazonaws.com:8000"
+        st.success("✅ Cloud Fargate Backend Connected")
     
     with st.expander("Advanced Settings"):
         timeout_seconds = st.slider("API timeout (seconds)", min_value=30, max_value=600, value=300)
