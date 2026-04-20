@@ -225,7 +225,7 @@
           "FARGATE"
         ],
         "Cpu": "2048",
-        "Memory": "8192",
+        "Memory": "16384",
         "ExecutionRoleArn": {
           "Fn::GetAtt": [
             "EcsTaskExecutionRole",

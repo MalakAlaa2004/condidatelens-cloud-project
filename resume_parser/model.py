@@ -106,10 +106,10 @@ class ResumeModel:
         logger.info("Model loaded on GPU – %.2f GB VRAM used", vram_used)
 
     def _load_on_cpu(self, adapter_path: Path) -> None:
-        """Fallback: load the model on the CPU in float32."""
+        """Fallback: load the model on the CPU in bfloat16 to fit in memory."""
         base_model = AutoModelForCausalLM.from_pretrained(
             self.model_name,
-            torch_dtype=torch.float32,
+            torch_dtype=torch.bfloat16,
         )
         base_model = base_model.to("cpu")
         if self.skip_adapter:
