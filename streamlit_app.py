@@ -276,33 +276,11 @@ def get_model() -> ResumeModel:
 
 
 def get_runtime_diagnostics() -> Dict[str, str]:
-    adapter_relative = Path("./resume_parser_lora_adapter")
-    adapter_absolute = (PROJECT_ROOT / "resume_parser_lora_adapter").resolve()
-
-    status = {
-        "adapter_relative": str(adapter_relative.resolve()) if adapter_relative.exists() else "Missing",
-        "adapter_absolute": str(adapter_absolute) if adapter_absolute.exists() else "Missing",
-        "plots_dir": "Available" if PLOTS_DIR.exists() else "Missing",
-        "eval_outputs": "Available" if EVAL_OUTPUT_DIR.exists() else "Not generated yet",
-    }
-    return status
+    return {}
 
 
 def render_model_status_block() -> None:
-    st.subheader("Model Status")
-    if st.button("Check Local Model", use_container_width=True):
-        try:
-            model = get_model()
-            st.success(f"Model loaded successfully on '{model.device}'.")
-        except Exception as ex:
-            st.error(f"Model load failed: {ex}")
-
-    diagnostics = get_runtime_diagnostics()
-    st.caption("Runtime diagnostics")
-    st.write(f"- Adapter (relative path): {diagnostics['adapter_relative']}")
-    st.write(f"- Adapter (project path): {diagnostics['adapter_absolute']}")
-    st.write(f"- Plots folder: {diagnostics['plots_dir']}")
-    st.write(f"- Evaluation outputs: {diagnostics['eval_outputs']}")
+    pass
 
 
 def _call_backend_api(backend_url: str, resume_text: str, timeout_seconds: int) -> Dict[str, Any]:
@@ -497,7 +475,8 @@ with st.sidebar:
     
     st.success("✅ Cloud Fargate Backend Connected")
     
-    timeout_seconds = st.slider("API timeout (seconds)", min_value=30, max_value=600, value=300)
+    with st.expander("Advanced Settings"):
+        timeout_seconds = st.slider("API timeout (seconds)", min_value=30, max_value=600, value=300)
 
     st.markdown("---")
     st.caption("Free-tier tip: keep Streamlit frontend always on, run GPU backend only during demos.")
@@ -614,8 +593,6 @@ with result_tab:
                         unsafe_allow_html=True,
                     )
 
-                with st.expander("Raw model response"):
-                    st.code(result["raw_response"], language="json")
 
             render_extraction_graphs(result["normalized"])
 
