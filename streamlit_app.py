@@ -497,7 +497,7 @@ with st.sidebar:
     
     st.success("✅ Cloud Fargate Backend Connected")
     
-    timeout_seconds = st.slider("API timeout (seconds)", min_value=10, max_value=180, value=60)
+    timeout_seconds = st.slider("API timeout (seconds)", min_value=30, max_value=600, value=300)
 
     st.markdown("---")
     st.caption("Free-tier tip: keep Streamlit frontend always on, run GPU backend only during demos.")
