@@ -1,0 +1,52 @@
+{
+  "Name": {
+    "precision": 0.48,
+    "recall": 0.48,
+    "f1": 0.48
+  },
+  "Email Address": {
+    "precision": 0.36,
+    "recall": 0.36,
+    "f1": 0.36
+  },
+  "Location": {
+    "precision": 0.08,
+    "recall": 0.08,
+    "f1": 0.08
+  },
+  "Companies worked at": {
+    "precision": 0.3,
+    "recall": 0.34,
+    "f1": 0.30933333333333335
+  },
+  "Designation": {
+    "precision": 0.35,
+    "recall": 0.38,
+    "f1": 0.34933333333333333
+  },
+  "Degree": {
+    "precision": 0.54,
+    "recall": 0.42666666666666664,
+    "f1": 0.46
+  },
+  "College Name": {
+    "precision": 0.22,
+    "recall": 0.2,
+    "f1": 0.19999999999999998
+  },
+  "Graduation Year": {
+    "precision": 0.36,
+    "recall": 0.3,
+    "f1": 0.32
+  },
+  "Skills": {
+    "precision": 0.3220021645021645,
+    "recall": 0.31428799270904534,
+    "f1": 0.282135136287724
+  },
+  "Years of Experience": {
+    "precision": 0.68,
+    "recall": 0.68,
+    "f1": 0.68
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "macro_f1": 0.3520801802954391,
+  "json_validity_rate": 1.0,
+  "run_meta": {
+    "samples": 25,
+    "dataset": "Entity Recognition in Resumes.json",
+    "mode": "zero-shot",
+    "generated_at": "2026-04-15T20:44:09.373680Z"
+  }
+}
