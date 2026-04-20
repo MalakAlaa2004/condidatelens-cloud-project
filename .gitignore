@@ -32,7 +32,7 @@ Thumbs.db
 *.key
 
 # Runtime outputs
-outputs/
+# outputs/ (Uncommented so evaluation results can be seen on Streamlit Cloud)
 logs/
 *.log
 
