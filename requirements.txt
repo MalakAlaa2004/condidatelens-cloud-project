@@ -1,13 +1,7 @@
 streamlit>=1.37.0
-torch>=2.4.0
-transformers>=4.44.0
-peft>=0.12.0
-accelerate>=0.33.0
-bitsandbytes>=0.43.0
 jsonschema>=4.23.0
-fastapi>=0.112.0
-uvicorn>=0.30.0
 httpx>=0.27.0
-pydantic>=2.8.0
-flask>=3.0.0
 boto3>=1.35.0
+requests>=2.32.0
+pandas>=2.0.0
+plotly>=5.0.0

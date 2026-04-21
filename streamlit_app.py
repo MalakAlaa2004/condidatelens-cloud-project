@@ -603,20 +603,18 @@ with search_tab:
 
     # 🌩️ Cloud Sync Controls
     def _fetch_from_dynamodb():
-        table_name = "candidatelens-artifacts-unique-suffix-resumes-db"
-        region = "us-east-1"
         try:
-            import boto3
-            dynamodb = boto3.resource("dynamodb", region_name=region)
-            table = dynamodb.Table(table_name)
-            response = table.scan()
-            items = response.get('Items', [])
-            fetched_count = 0
-            for item in items:
-                if "Data" in item:
-                    _add_to_candidate_pool(item["Data"])
-                    fetched_count += 1
-            return fetched_count
+            import requests
+            resp = requests.get(f"{backend_url}/candidates", timeout=10)
+            if resp.status_code == 200:
+                data = resp.json()
+                candidates = data.get("candidates", [])
+                for c in candidates:
+                    _add_to_candidate_pool(c)
+                return len(candidates)
+            else:
+                st.error(f"Cloud DB Sync Failed: Backend returned {resp.status_code}")
+                return 0
         except Exception as e:
             st.error(f"Cloud DB Sync Failed: {e}")
             return 0

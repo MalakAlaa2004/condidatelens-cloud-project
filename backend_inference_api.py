@@ -61,6 +61,21 @@ def save_to_dynamodb(extracted_data: Dict[str, Any]) -> None:
         return
 
 
+def get_all_candidates() -> list[Dict[str, Any]]:
+    """Scan DynamoDB and return all parsed candidates."""
+    table_name = os.getenv("DYNAMO_TABLE", "candidatelens-artifacts-unique-suffix-resumes-db")
+    region = os.getenv("AWS_REGION", "us-east-1")
+    try:
+        import boto3
+        dynamodb = boto3.resource("dynamodb", region_name=region)
+        table = dynamodb.Table(table_name)
+        response = table.scan()
+        items = response.get('Items', [])
+        return [item["Data"] for item in items if "Data" in item]
+    except Exception:
+        return []
+
+
 def push_cloudwatch_metrics(*, is_valid: bool, latency_ms: float) -> None:
     """Push lightweight inference metrics to CloudWatch if enabled.
 
@@ -153,6 +168,10 @@ try:
         result = run_inference(payload.resume_text, max_new_tokens=payload.max_new_tokens)
         return ExtractResponse(**result)
 
+    @app.get("/candidates")
+    def list_candidates():
+        return {"candidates": get_all_candidates()}
+
     FASTAPI_ENABLED = True
 except Exception:
     from flask import Flask, jsonify, request
@@ -180,3 +199,7 @@ except Exception:
 
         result = run_inference(resume_text, max_new_tokens=max_new_tokens)
         return jsonify(result)
+
+    @flask_app.get("/candidates")
+    def list_candidates_flask():
+        return jsonify({"candidates": get_all_candidates()})
