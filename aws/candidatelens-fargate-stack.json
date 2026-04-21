@@ -247,8 +247,8 @@
         "RequiresCompatibilities": [
           "FARGATE"
         ],
-        "Cpu": "2048",
-        "Memory": "8192",
+        "Cpu": "8192",
+        "Memory": "32768",
         "ExecutionRoleArn": {
           "Fn::GetAtt": [
             "EcsTaskExecutionRole",
@@ -313,6 +313,10 @@
         },
         "LaunchType": "FARGATE",
         "DesiredCount": 1,
+        "DeploymentConfiguration": {
+          "MaximumPercent": 100,
+          "MinimumHealthyPercent": 0
+        },
         "LoadBalancers": [
           {
             "ContainerName": "candidatelens-backend",
