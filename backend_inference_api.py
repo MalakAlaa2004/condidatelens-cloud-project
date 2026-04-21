@@ -30,6 +30,37 @@ def _to_bool(value: str | None, default: bool = False) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def save_to_dynamodb(extracted_data: Dict[str, Any]) -> None:
+    """Save extracted JSON to DynamoDB if enabled."""
+    table_name = os.getenv("DYNAMO_TABLE", "candidatelens-artifacts-unique-suffix-resumes-db")
+    if not table_name:
+        return
+
+    try:
+        import boto3
+        import uuid
+        from datetime import datetime
+    except Exception:
+        return
+
+    region = os.getenv("AWS_REGION", "us-east-1")
+    try:
+        dynamodb = boto3.resource("dynamodb", region_name=region)
+        table = dynamodb.Table(table_name)
+        
+        # Prepare item
+        item = {
+            "CandidateId": str(uuid.uuid4()),
+            "Timestamp": datetime.utcnow().isoformat(),
+            "Data": extracted_data
+        }
+        
+        table.put_item(Item=item)
+    except Exception:
+        # Silently fail persistence to keep API responsive
+        return
+
+
 def push_cloudwatch_metrics(*, is_valid: bool, latency_ms: float) -> None:
     """Push lightweight inference metrics to CloudWatch if enabled.
 
@@ -81,7 +112,12 @@ def run_inference(resume_text: str, max_new_tokens: int = 512) -> Dict[str, Any]
     model = get_model()
     result = parse_resume(model, resume_text, max_new_tokens=max_new_tokens)
     latency_ms = (time.perf_counter() - start) * 1000.0
+    
+    # Cloud Hooks
     push_cloudwatch_metrics(is_valid=result.get("is_valid", False), latency_ms=latency_ms)
+    if result.get("is_valid", False):
+        save_to_dynamodb(result.get("normalized", {}))
+        
     result["latency_ms"] = latency_ms
     return result
 

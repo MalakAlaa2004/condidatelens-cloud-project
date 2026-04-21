@@ -601,6 +601,26 @@ with search_tab:
             if import_count:
                 st.success(f"Imported {import_count} candidate profile(s).")
 
+    # 🌩️ Cloud Sync Controls
+    def _fetch_from_dynamodb():
+        table_name = "candidatelens-artifacts-unique-suffix-resumes-db"
+        region = "us-east-1"
+        try:
+            import boto3
+            dynamodb = boto3.resource("dynamodb", region_name=region)
+            table = dynamodb.Table(table_name)
+            response = table.scan()
+            items = response.get('Items', [])
+            fetched_count = 0
+            for item in items:
+                if "Data" in item:
+                    _add_to_candidate_pool(item["Data"])
+                    fetched_count += 1
+            return fetched_count
+        except Exception as e:
+            st.error(f"Cloud DB Sync Failed: {e}")
+            return 0
+
     pool = st.session_state.candidate_pool
 
     # ── Filter controls ──
@@ -616,8 +636,21 @@ with search_tab:
         min_yoe = st.number_input("Min years of experience", min_value=0, max_value=50, value=0, key="fr4_min_yoe")
     with filter_cols[2]:
         st.markdown("<div style='height: 1.75rem;'></div>", unsafe_allow_html=True)
-        clear_pool = st.button("Clear All Candidates", key="fr4_clear")
+        sync_col, clear_col = st.columns(2)
+        with sync_col:
+            sync_cloud = st.button("🔄 Sync Cloud DB", key="fr4_sync")
+        with clear_col:
+            clear_pool = st.button("🗑️ Clear All", key="fr4_clear")
     st.markdown("</div>", unsafe_allow_html=True)
+
+    if sync_cloud:
+        with st.spinner("Fetching from AWS DynamoDB..."):
+            count = _fetch_from_dynamodb()
+            if count > 0:
+                st.success(f"Successfully synced {count} candidates from AWS.")
+            else:
+                st.warning("No new candidates found in Cloud DB.")
+        pool = st.session_state.candidate_pool
 
     if clear_pool:
         st.session_state.candidate_pool = []

@@ -22,6 +22,10 @@ The system emits live inference data directly to AWS CloudWatch:
 * **Metrics:** Live inference telemetry is displayed on the `InferenceDashboard`.
 * **Alarms:** The system is governed by a CloudWatch Alarm (`HighCpuAlarm`) which triggers automatically if the underlying Fargate CPU utilization exceeds 80% for 3 consecutive minutes, protecting the system from runaway API spam.
 
+### 4. Discussion Day Optimization (Speed-up)
+* **Automatic Persistence:** Every successful resume extraction is automatically saved to the AWS DynamoDB table (`ResumesDatabase`).
+* **Instant Retrieval:** In the **Candidate Search** tab, use the **🔄 Sync Cloud DB** button to instantly pull all previously parsed candidates. This avoids the 60+ second inference time during your presentation.
+
 ---
 
 ## 🛠️ Deployment & Lifecycle
