@@ -1,0 +1,26 @@
+PRIYA SHARMA
+Email: p.sharma@analytics.io
+Location: San Francisco, CA
+
+PROFESSIONAL SUMMARY
+Data Scientist with 4 years of expertise in machine learning and statistical modeling.
+
+WORK HISTORY
+RetailInsights AI | Data Scientist
+San Francisco, CA | 2022 – Present
+- Built predictive models for customer churn using XGBoost.
+- Automated data pipelines using Apache Airflow and Snowflake.
+
+TechGenius Corp | Junior Data Analyst
+Remote | 2020 – 2022
+- Created visualization dashboards in Tableau and PowerBI.
+- Conducted A/B testing for marketing campaigns.
+
+ACADEMIC BACKGROUND
+Master of Science in Data Science
+Stanford University
+Graduation Year: 2020
+
+TECHNICAL SKILLS
+Python, R, SQL, Scikit-learn, TensorFlow, PyTorch, Airflow, Snowflake, Jenkins, Statistics.
+Total Experience: 4 Years

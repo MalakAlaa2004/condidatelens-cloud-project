@@ -1,0 +1,25 @@
+JORDAN MITCHELL
+Email: mitchell.jordan@webdev.com
+Location: Chicago, IL
+
+OBJECTIVE
+Junior Full Stack Developer seeking to leverage intensive training in React and Node.js.
+
+EXPERIENCE
+CodeCraft Lab | Full Stack Intern
+Chicago, IL | 2023 – Present
+- Built a portfolio management app using the PERN stack (PostgreSQL, Express, React, Node).
+- Integrated Stripe API for payment processing.
+
+Freelance | Web Designer
+Remote | 2022 – 2023
+- Designed responsive landing pages for local small businesses.
+
+EDUCATION
+Bachelor of Engineering in Information Technology
+Illinois Institute of Technology
+Graduation Year: 2023
+
+SKILLS
+HTML5, CSS3, JavaScript, TypeScript, Node.js, Express, MongoDB, Tailwind CSS, Git, Figma.
+Total Experience: 2 Years

@@ -1,0 +1,25 @@
+MARCUS CHEN
+Email: m.chen@devops.net
+Location: New York, NY
+
+PROFILE
+DevOps Specialist with 5 years experience in Site Reliability Engineering and Cloud Automation.
+
+WORK HISTORY
+Infinity Cloud | SRE Lead
+New York, NY | 2021 – Present
+- architected multi-region AWS infrastructure using Terraform.
+- Reduced infrastructure costs by 25% through spot instance optimization.
+
+BlueAnchor Dev | DevOps Engineer
+Jersey City, NJ | 2019 – 2021
+- Managed Jenkins pipelines for monthly production deployments.
+
+EDUCATION
+Bachelor of Science in Computer Networking
+Massachusetts Institute of Technology (MIT)
+Graduation Year: 2019
+
+TECHNICAL SKILLS
+AWS, Terraform, Ansible, Jenkins, Docker, Prometheus, Grafana, Linux Admin, Python, Shell.
+Total Experience: 5 Years

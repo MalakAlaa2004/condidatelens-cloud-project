@@ -1,0 +1,26 @@
+ALEXANDER RIVERA
+Email: alex.rivera@email.com
+Location: Austin, Texas
+
+SUMMARY
+Software Engineer with 6 years of experience building scalable web applications and microservices.
+
+EXPERIENCE
+CloudStream Solutions | Senior Software Engineer
+Austin, TX | 2021 – Present
+- Led the migration of legacy monolith to FastAPI-based microservices.
+- Optimized database queries, reducing response time by 40%.
+
+DataLink Systems | Software Developer
+Dallas, TX | 2018 – 2021
+- Developed frontend components using React and Redux.
+- Implemented CI/CD pipelines using GitHub Actions.
+
+EDUCATION
+Bachelor of Science in Computer Science
+University of Texas at Austin
+Graduation Year: 2018
+
+SKILLS
+Python, JavaScript, FastAPI, React, PostgreSQL, Docker, Kubernetes, AWS, Git, Redis.
+Total Experience: 6 Years

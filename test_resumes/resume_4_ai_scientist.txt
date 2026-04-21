@@ -1,0 +1,25 @@
+DR. ELENA VORONOVA
+Email: e.voronova@research.edu
+Location: Seattle, WA
+
+RESEARCH SUMMARY
+AI Research Engineer with a Ph.D. in Computer Vision and 8 years of post-doctoral experience.
+
+EXPERIENCE
+NeuroVision AI | Senior Research Scientist
+Seattle, WA | 2020 – Present
+- Published 12 papers on Large Language Model optimization and LoRA techniques.
+- Managed a team of 5 researchers developing secure AI agents.
+
+OpenMind Institute | Post-Doctoral Fellow
+Berkeley, CA | 2016 – 2020
+- Developed novel GAN architectures for medical imaging synthesis.
+
+EDUCATION
+Ph.D. in Artificial Intelligence
+University of Washington
+Graduation Year: 2016
+
+SKILLS
+PyTorch, Transformers, LoRA, CUDA, C++, High-Performance Computing, OpenCV, LaTeX, Git, Research.
+Total Experience: 8 Years
