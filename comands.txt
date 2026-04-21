@@ -86,3 +86,27 @@ aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster -
 ```
 
 Run the "Sleep" command right now to secure your wallet, and get some well-deserved rest!
+This is very important to save your AWS Learner Lab credits! You should "Sleep" the server tonight and "Wake" it up 5 minutes before your presentation starts.
+
+### 💤 1. To "Sleep" the server (Do this after testing today):
+This stops the expensive 8-processor server so it doesn't eat your credits.
+```powershell
+aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster --service candidatelens-artifacts-unique-suffix-service --desired-count 0
+```
+
+---
+
+### ☀️ 2. To "Wake" the server (Do this 5 mins before your presentation):
+This brings the 8-processor "Beast Mode" server back online.
+```powershell
+aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster --service candidatelens-artifacts-unique-suffix-service --desired-count 1
+```
+
+---
+
+### 🎓 Important Notes for your Presentation:
+*   **The Database is Permanent:** Even when the server is "Sleeping," all the resumes you already parsed are **safe** in the AWS DynamoDB. You will NOT lose your data.
+*   **Startup Time:** When you run the "Wake" command, it takes about **3 minutes** for the server to be ready. Do this while you are introducing your project!
+*   **The UI is always ready:** Your Streamlit website stays alive because it's hosted for free on GitHub/Streamlit Cloud. Only the AI engine (AWS) needs to be woken up.
+
+**You are now fully prepared for your thesis defense!** Everything is persistent, fast, and professional. 🚀🎓🔥
