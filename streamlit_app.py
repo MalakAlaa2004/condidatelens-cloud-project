@@ -602,10 +602,12 @@ with search_tab:
                 st.success(f"Imported {import_count} candidate profile(s).")
 
     # 🌩️ Cloud Sync Controls
+    fargate_url = "http://candid-Backe-0vMm7VXV4Bs3-2074004197.us-east-1.elb.amazonaws.com:8000"
+    
     def _fetch_from_dynamodb():
         try:
             import requests
-            resp = requests.get(f"{backend_url}/candidates", timeout=10)
+            resp = requests.get(f"{fargate_url}/candidates", timeout=10)
             if resp.status_code == 200:
                 data = resp.json()
                 candidates = data.get("candidates", [])
