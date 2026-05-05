@@ -487,7 +487,7 @@ else:
 
 
 
-result_tab, search_tab, review_tab, plots_tab = st.tabs(["Inference Workspace", "Candidate Search", "Admin Review Queue", "Training Evidence"])
+result_tab, search_tab, manage_tab, review_tab, plots_tab = st.tabs(["Inference Workspace", "Candidate Search", "Candidate Management", "Admin Review Queue", "Training Evidence"])
 
 # ── Session-state candidate pool (FR4) ──────────────────────────────
 if "candidate_pool" not in st.session_state:
@@ -775,6 +775,100 @@ with search_tab:
                 mime="application/json",
                 key="fr4_download",
             )
+
+with manage_tab:
+    st.subheader("Candidate Management Dashboard")
+    st.markdown("Preview all parsed candidates, manage their hiring status, and delete records.")
+    
+    fargate_url_manage = "http://candid-Backe-0vMm7VXV4Bs3-2074004197.us-east-1.elb.amazonaws.com:8000"
+    
+    if st.button("🔄 Refresh Database"):
+        st.session_state["manage_trigger"] = True
+
+    try:
+        import requests
+        import pandas as pd
+        
+        # Fetch main DB candidates
+        main_resp = requests.get(f"{fargate_url_manage}/candidates", timeout=10)
+        main_candidates = main_resp.json().get("candidates", []) if main_resp.status_code == 200 else []
+        
+        # Fetch queue candidates
+        queue_resp = requests.get(f"{fargate_url_manage}/review_queue", timeout=10)
+        queue_candidates = queue_resp.json().get("queue", []) if queue_resp.status_code == 200 else []
+        
+        if not main_candidates and not queue_candidates:
+            st.info("No candidates found in the database or queue.")
+        else:
+            df_data = []
+            for c in main_candidates:
+                df_data.append({
+                    "ID": c.get("_id", ""),
+                    "Name": c.get("Name", "Unknown"),
+                    "Role": c.get("Designation", ""),
+                    "Location": c.get("Location", ""),
+                    "Status": c.get("_status", "Auto-approved"),
+                    "Hiring Status": c.get("_hiring_status", "Pending"),
+                    "Audit": c.get("_audit", "")
+                })
+            for q in queue_candidates:
+                df_data.append({
+                    "ID": q.get("CandidateId", ""),
+                    "Name": q.get("Data", {}).get("Name", "Unknown"),
+                    "Role": q.get("Data", {}).get("Designation", ""),
+                    "Location": q.get("Data", {}).get("Location", ""),
+                    "Status": "Pending Review",
+                    "Hiring Status": "N/A",
+                    "Audit": "Needs Correction"
+                })
+            
+            df = pd.DataFrame(df_data)
+            
+            # Filters
+            col1, col2 = st.columns(2)
+            with col1:
+                status_filter = st.multiselect("Filter by Extraction Status", options=df["Status"].unique(), default=df["Status"].unique())
+            with col2:
+                hiring_filter = st.multiselect("Filter by Hiring Status", options=df["Hiring Status"].unique(), default=df["Hiring Status"].unique())
+                
+            filtered_df = df[df["Status"].isin(status_filter) & df["Hiring Status"].isin(hiring_filter)]
+            
+            st.dataframe(filtered_df, use_container_width=True, hide_index=True)
+            
+            st.markdown("### Actions")
+            col_action1, col_action2 = st.columns(2)
+            with col_action1:
+                if not filtered_df.empty:
+                    selected_id = st.selectbox("Select Candidate ID", options=filtered_df["ID"].tolist())
+                    
+                    # Identify if selected is in queue
+                    is_in_queue = selected_id in [q.get("CandidateId") for q in queue_candidates]
+                    
+                    if not is_in_queue:
+                        new_hiring_status = st.selectbox("Set Hiring Status", ["Pending", "Under Consideration", "Hired", "Rejected"])
+                        if st.button("Update Hiring Status"):
+                            res = requests.post(f"{fargate_url_manage}/update_hiring_status", json={"candidate_id": selected_id, "status": new_hiring_status})
+                            if res.status_code == 200:
+                                st.success("Updated successfully!")
+                                st.rerun()
+                            else:
+                                st.error("Failed to update.")
+                    else:
+                        st.info("Candidate is in the Review Queue. Approve them in the Review tab before changing hiring status.")
+            with col_action2:
+                if not filtered_df.empty:
+                    st.write("")
+                    st.write("")
+                    if st.button("🗑️ Delete Selected Candidate"):
+                        res = requests.post(f"{fargate_url_manage}/delete_candidate", json={"candidate_id": selected_id, "is_queue": is_in_queue})
+                        if res.status_code == 200:
+                            st.success("Deleted successfully!")
+                            st.rerun()
+                        else:
+                            st.error("Failed to delete.")
+                        
+    except Exception as e:
+        st.error(f"Failed to fetch data: {e}")
 
 with review_tab:
     st.subheader("Admin Review Queue (Low Confidence Extractions)")

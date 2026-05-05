@@ -133,11 +133,50 @@ def get_all_candidates() -> list[Dict[str, Any]]:
         dynamodb = boto3.resource("dynamodb", region_name=region)
         table = dynamodb.Table(table_name)
         response = table.scan()
-        items = response.get('Items', [])
-        return [item["Data"] for item in items if "Data" in item]
+        out = []
+        for item in items:
+            data = item.get("Data", {})
+            data["_id"] = item.get("CandidateId", "")
+            data["_status"] = item.get("Status", "Auto-approved")
+            data["_hiring_status"] = item.get("HiringStatus", "Pending")
+            data["_audit"] = item.get("audit_status", "")
+            out.append(data)
+        return out
     except Exception:
         return []
 
+
+def delete_candidate(candidate_id: str, is_queue: bool = False) -> bool:
+    """Delete a candidate from either the main DB or the Review Queue."""
+    table_env = "REVIEW_TABLE" if is_queue else "DYNAMO_TABLE"
+    default_name = "candidatelens-artifacts-unique-suffix-review-queue" if is_queue else "candidatelens-artifacts-unique-suffix-resumes-db"
+    table_name = os.getenv(table_env, default_name)
+    region = os.getenv("AWS_REGION", "us-east-1")
+    try:
+        import boto3
+        dynamodb = boto3.resource("dynamodb", region_name=region)
+        table = dynamodb.Table(table_name)
+        table.delete_item(Key={"CandidateId": candidate_id})
+        return True
+    except Exception:
+        return False
+
+def update_hiring_status(candidate_id: str, status: str) -> bool:
+    """Update the HiringStatus of a candidate in the main DB."""
+    table_name = os.getenv("DYNAMO_TABLE", "candidatelens-artifacts-unique-suffix-resumes-db")
+    region = os.getenv("AWS_REGION", "us-east-1")
+    try:
+        import boto3
+        dynamodb = boto3.resource("dynamodb", region_name=region)
+        table = dynamodb.Table(table_name)
+        table.update_item(
+            Key={"CandidateId": candidate_id},
+            UpdateExpression="SET HiringStatus = :s",
+            ExpressionAttributeValues={":s": status}
+        )
+        return True
+    except Exception:
+        return False
 
 def push_cloudwatch_metrics(*, is_valid: bool, latency_ms: float) -> None:
     """Push lightweight inference metrics to CloudWatch if enabled.
@@ -253,6 +292,24 @@ try:
         success = approve_candidate(payload.candidate_id, payload.corrected_data, payload.reviewer)
         return {"success": success}
 
+    class DeleteRequest(BaseModel):
+        candidate_id: str
+        is_queue: bool = False
+
+    @app.post("/delete_candidate")
+    def delete_candidate_endpoint(payload: DeleteRequest):
+        success = delete_candidate(payload.candidate_id, payload.is_queue)
+        return {"success": success}
+
+    class UpdateHiringRequest(BaseModel):
+        candidate_id: str
+        status: str
+
+    @app.post("/update_hiring_status")
+    def update_hiring_status_endpoint(payload: UpdateHiringRequest):
+        success = update_hiring_status(payload.candidate_id, payload.status)
+        return {"success": success}
+
     FASTAPI_ENABLED = True
 except Exception:
     from flask import Flask, jsonify, request
@@ -300,4 +357,24 @@ except Exception:
             return jsonify({"error": "candidate_id and corrected_data are required"}), 400
             
         success = approve_candidate(candidate_id, corrected_data, reviewer)
+        return jsonify({"success": success})
+
+    @flask_app.post("/delete_candidate")
+    def delete_candidate_flask():
+        payload = request.get_json(silent=True) or {}
+        candidate_id = payload.get("candidate_id")
+        is_queue = payload.get("is_queue", False)
+        if not candidate_id:
+            return jsonify({"error": "candidate_id required"}), 400
+        success = delete_candidate(candidate_id, is_queue)
+        return jsonify({"success": success})
+
+    @flask_app.post("/update_hiring_status")
+    def update_hiring_status_flask():
+        payload = request.get_json(silent=True) or {}
+        candidate_id = payload.get("candidate_id")
+        status = payload.get("status")
+        if not candidate_id or not status:
+            return jsonify({"error": "candidate_id and status required"}), 400
+        success = update_hiring_status(candidate_id, status)
         return jsonify({"success": success})
