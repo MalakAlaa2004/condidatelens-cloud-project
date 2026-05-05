@@ -1,0 +1,108 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tcolorbox}
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+\title{\textbf{CandidateLens: Comprehensive System Architecture \\ \& AI Documentation}}
+\author{Project Defense Preparation Guide}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\tableofcontents
+\newpage
+
+\section{Introduction}
+\textbf{CandidateLens} is a state-of-the-art, AI-powered Information Extraction system specifically designed for processing unstructured resumes. The primary objective is to automatically extract ten key entity types (Name, Email, Location, Companies, Designation, Degree, College, Graduation Year, Skills, and Years of Experience) and present them in a structured JSON format.
+
+The system is designed as a fully functional 3-tier cloud application comprising a presentation layer (Streamlit), an application/inference layer (AWS Fargate with a customized Large Language Model), and a data persistence layer (AWS DynamoDB).
+
+\section{Artificial Intelligence Core}
+
+\subsection{Base Model: Phi-3.5-mini-instruct}
+The backbone of CandidateLens is \textbf{Phi-3.5-mini-instruct}, a lightweight, state-of-the-art Large Language Model developed by Microsoft. 
+\begin{itemize}
+    \item \textbf{Parameters:} 3.8 Billion parameters.
+    \item \textbf{Why this model?} Despite its relatively small size, it performs comparably to much larger models (like Llama-3-8B). Its compact size makes it highly suitable for efficient, low-latency inference on cloud environments without requiring extremely expensive multi-GPU clusters.
+    \item \textbf{Pre-training:} The base model was pre-trained by Microsoft on highly curated, high-quality data. It is an "instruct" model, meaning it has been aligned to follow specific user instructions (prompts) rather than just completing text.
+\end{itemize}
+
+\subsection{Fine-Tuning Strategy: LoRA (Low-Rank Adaptation)}
+While Phi-3.5 is capable, extracting exact, strictly formatted JSON from highly varied resume formats requires domain-specific fine-tuning. We utilized \textbf{LoRA (Low-Rank Adaptation)}.
+
+\subsubsection{How LoRA Works}
+Full fine-tuning of a 3.8B parameter model is computationally prohibitive. LoRA is a \textbf{Parameter-Efficient Fine-Tuning (PEFT)} technique. 
+Instead of updating all the weights of the pre-trained model ($W_0$), LoRA freezes the original weights and injects trainable rank decomposition matrices ($A$ and $B$) into specific layers (usually the attention layers: $q\_proj$, $v\_proj$).
+
+Mathematically, the updated weight matrix is represented as:
+\begin{equation}
+    W = W_0 + \Delta W = W_0 + BA
+\end{equation}
+Where:
+\begin{itemize}
+    \item $W_0 \in \mathbb{R}^{d \times k}$ is the frozen pre-trained weight matrix.
+    \item $B \in \mathbb{R}^{d \times r}$ and $A \in \mathbb{R}^{r \times k}$ are the trainable low-rank matrices.
+    \item $r \ll \min(d, k)$ is the rank (e.g., $r=16$).
+\end{itemize}
+
+\subsubsection{Why LoRA?}
+\begin{itemize}
+    \item \textbf{Efficiency:} It reduces the number of trainable parameters by over 99\%, allowing the model to be fine-tuned on consumer-grade GPUs or cost-effective cloud instances.
+    \item \textbf{Modularity:} The LoRA adapter is saved as a small file (a few megabytes) that is dynamically loaded on top of the base model during inference.
+    \item \textbf{Performance:} It achieves performance parity with full fine-tuning while preventing "catastrophic forgetting" of the base model's general knowledge.
+\end{itemize}
+
+\section{Cloud Infrastructure (AWS)}
+The project is deployed using a production-grade, 3-tier architecture on Amazon Web Services (AWS), satisfying strict cloud deployment requirements.
+
+\subsection{Compute Tier: AWS Fargate (ECS)}
+The backend AI inference API (built with FastAPI/Flask) is containerized using Docker and deployed on \textbf{AWS Fargate}.
+\begin{itemize}
+    \item \textbf{Serverless:} Fargate allows us to run Docker containers without managing the underlying EC2 virtual machines. 
+    \item \textbf{Configuration:} The service is configured to use an optimal "Beast Mode" profile (e.g., 8 vCPUs and 32GB RAM) using a "Kill-First" rolling update strategy. This ensures high-speed model inference while strictly adhering to student account vCPU quotas.
+    \item \textbf{Stateless Execution:} The container receives the resume text, loads the Phi-3.5 model + LoRA adapter, generates the JSON, and immediately returns the result. It holds no local state.
+\end{itemize}
+
+\subsection{Database Tier: AWS DynamoDB}
+To prevent redundant AI processing and provide a persistent candidate pool, we integrated \textbf{AWS DynamoDB}.
+\begin{itemize}
+    \item \textbf{NoSQL Architecture:} DynamoDB is a highly scalable, serverless NoSQL database. It is perfect for storing unstructured or semi-structured JSON outputs generated by our model.
+    \item \textbf{Workflow:} Upon a successful extraction, the Fargate backend automatically pushes the candidate's JSON profile to the \texttt{ResumesDatabase} table.
+    \item \textbf{Security:} Access to DynamoDB is governed by an \textbf{IAM Task Role} assigned to the Fargate container. This eliminates the need for hardcoded AWS credentials, adhering to the principle of least privilege.
+\end{itemize}
+
+\subsection{Networking: Application Load Balancer (ALB)}
+An ALB sits in front of the Fargate service.
+\begin{itemize}
+    \item \textbf{Static Endpoint:} It provides a permanent, single DNS endpoint for the Streamlit frontend to communicate with, regardless of how many backend containers are spinning up or down.
+    \item \textbf{Health Checks:} It constantly monitors the \texttt{/health} endpoint of the Fargate container to ensure traffic is only routed to healthy AI servers.
+\end{itemize}
+
+\section{Frontend \& User Experience}
+The frontend is developed using \textbf{Streamlit}.
+
+\subsection{Candidate Pool \& Cloud Sync}
+\begin{itemize}
+    \item \textbf{Inference Workspace:} Users can paste or upload resume text. The system sends this to the AWS Backend, waits for the AI extraction, and displays the structured JSON and highlighted text.
+    \item \textbf{Cloud DB Sync:} Instead of waiting ~60 seconds to re-process known resumes during a presentation, the UI includes a \textbf{Sync Cloud DB} button. When clicked, it calls the backend \texttt{/candidates} API, which scans the DynamoDB table and instantly loads all previously parsed candidates into the local session state.
+    \item \textbf{Search \& Filter:} Once synced, users can instantly filter candidates by "Skills" or "Years of Experience".
+\end{itemize}
+
+\section{Summary for Thesis Defense}
+If asked about the system's uniqueness and technical depth, focus on the following:
+\begin{enumerate}
+    \item \textbf{AI Sophistication:} We didn't just use a generic OpenAI API; we utilized \textbf{PEFT/LoRA} to specifically fine-tune an open-weights model (Phi-3.5), retaining ownership and control of the AI pipeline.
+    \item \textbf{Cloud Mastery:} The deployment is entirely \textbf{Serverless} (Fargate + DynamoDB). This demonstrates modern cloud-native architectural patterns, focusing on scalability and cost-efficiency over legacy server management.
+    \item \textbf{Security \& Integration:} The seamless integration between the UI, the Fargate compute node, and DynamoDB is secured entirely through IAM roles, with an ALB handling traffic distribution.
+\end{enumerate}
+
+\end{document}

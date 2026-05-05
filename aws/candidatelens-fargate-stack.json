@@ -84,6 +84,27 @@
         "BillingMode": "PAY_PER_REQUEST"
       }
     },
+    "ResumesReviewQueue": {
+      "Type": "AWS::DynamoDB::Table",
+      "Properties": {
+        "TableName": {
+          "Fn::Sub": "${ProjectPrefix}-review-queue"
+        },
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "CandidateId",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "CandidateId",
+            "KeyType": "HASH"
+          }
+        ],
+        "BillingMode": "PAY_PER_REQUEST"
+      }
+    },
     "HighCpuAlarm": {
       "Type": "AWS::CloudWatch::Alarm",
       "Properties": {
@@ -271,6 +292,16 @@
               {
                 "ContainerPort": 8000,
                 "Protocol": "tcp"
+              }
+            ],
+            "Environment": [
+              {
+                "Name": "DYNAMO_TABLE",
+                "Value": { "Fn::Sub": "${ProjectPrefix}-resumes-db" }
+              },
+              {
+                "Name": "REVIEW_TABLE",
+                "Value": { "Fn::Sub": "${ProjectPrefix}-review-queue" }
               }
             ],
             "LogConfiguration": {

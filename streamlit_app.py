@@ -487,7 +487,7 @@ else:
 
 
 
-result_tab, search_tab, plots_tab = st.tabs(["Inference Workspace", "Candidate Search", "Training Evidence"])
+result_tab, search_tab, review_tab, plots_tab = st.tabs(["Inference Workspace", "Candidate Search", "Admin Review Queue", "Training Evidence"])
 
 # ── Session-state candidate pool (FR4) ──────────────────────────────
 if "candidate_pool" not in st.session_state:
@@ -771,6 +771,61 @@ with search_tab:
                 mime="application/json",
                 key="fr4_download",
             )
+
+with review_tab:
+    st.subheader("Admin Review Queue (Low Confidence Extractions)")
+    st.markdown("Review and approve candidates that the AI model flagged with low confidence (<80%).")
+    
+    fargate_url_review = "http://candid-Backe-0vMm7VXV4Bs3-2074004197.us-east-1.elb.amazonaws.com:8000"
+    
+    if st.button("🔄 Refresh Review Queue"):
+        st.session_state["review_queue_trigger"] = True
+        
+    try:
+        import requests
+        resp = requests.get(f"{fargate_url_review}/review_queue", timeout=10)
+        if resp.status_code == 200:
+            queue = resp.json().get("queue", [])
+            if not queue:
+                st.success("The review queue is empty! All resumes were parsed with high confidence.")
+            else:
+                for item in queue:
+                    candidate_id = item.get("CandidateId")
+                    confidence = item.get("Confidence", 0)
+                    raw_data = item.get("Data", {})
+                    
+                    st.markdown(f"<div class='panel'>", unsafe_allow_html=True)
+                    st.markdown(f"**Candidate ID:** `{candidate_id}` | **Confidence:** `{confidence}%`")
+                    
+                    # Editable JSON text area
+                    edited_json = st.text_area(
+                        "Correct the JSON below:", 
+                        value=json.dumps(raw_data, indent=2), 
+                        height=250,
+                        key=f"edit_{candidate_id}"
+                    )
+                    
+                    if st.button("✅ Approve & Save to Main DB", key=f"approve_{candidate_id}"):
+                        try:
+                            corrected_data = json.loads(edited_json)
+                            payload = {
+                                "candidate_id": candidate_id,
+                                "corrected_data": corrected_data,
+                                "reviewer": "Admin (Demo)"
+                            }
+                            approve_resp = requests.post(f"{fargate_url_review}/approve_review", json=payload)
+                            if approve_resp.status_code == 200 and approve_resp.json().get("success"):
+                                st.success("Candidate approved and saved to DynamoDB with an Audit Trail!")
+                                st.rerun()
+                            else:
+                                st.error("Failed to approve.")
+                        except json.JSONDecodeError:
+                            st.error("Invalid JSON format. Please correct it before approving.")
+                    st.markdown("</div>", unsafe_allow_html=True)
+        else:
+            st.error("Failed to fetch review queue.")
+    except Exception as e:
+        st.error(f"Error connecting to backend: {e}")
 
 with plots_tab:
     render_training_results()

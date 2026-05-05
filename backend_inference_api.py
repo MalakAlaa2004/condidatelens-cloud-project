@@ -30,35 +30,98 @@ def _to_bool(value: str | None, default: bool = False) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
-def save_to_dynamodb(extracted_data: Dict[str, Any]) -> None:
-    """Save extracted JSON to DynamoDB if enabled."""
-    table_name = os.getenv("DYNAMO_TABLE", "candidatelens-artifacts-unique-suffix-resumes-db")
-    if not table_name:
-        return
+def calculate_confidence(extracted_data: Dict[str, Any]) -> int:
+    """Calculate a simple confidence score based on missing fields."""
+    expected_fields = [
+        "Name", "Email Address", "Location", "Companies worked at", 
+        "Designation", "Degree", "College Name", "Graduation Year", 
+        "Skills", "Years of Experience"
+    ]
+    missing = 0
+    for field in expected_fields:
+        val = extracted_data.get(field)
+        if not val or val == "Not Found" or val == "Unknown":
+            missing += 1
+    
+    # Base 100%, subtract 10% per missing/unknown field
+    score = max(0, 100 - (missing * 10))
+    return score
+
+
+def route_and_save_data(extracted_data: Dict[str, Any]) -> int:
+    """Route to ResumesDatabase (>80%) or ReviewQueue (<80%)."""
+    confidence = calculate_confidence(extracted_data)
+    
+    if confidence >= 80:
+        table_name = os.getenv("DYNAMO_TABLE", "candidatelens-artifacts-unique-suffix-resumes-db")
+        status = "Auto-approved"
+    else:
+        table_name = os.getenv("REVIEW_TABLE", "candidatelens-artifacts-unique-suffix-review-queue")
+        status = "Pending Review"
 
     try:
         import boto3
         import uuid
         from datetime import datetime
-    except Exception:
-        return
-
-    region = os.getenv("AWS_REGION", "us-east-1")
-    try:
+        
+        region = os.getenv("AWS_REGION", "us-east-1")
         dynamodb = boto3.resource("dynamodb", region_name=region)
         table = dynamodb.Table(table_name)
         
-        # Prepare item
         item = {
             "CandidateId": str(uuid.uuid4()),
             "Timestamp": datetime.utcnow().isoformat(),
+            "Confidence": confidence,
+            "Status": status,
             "Data": extracted_data
         }
-        
         table.put_item(Item=item)
     except Exception:
-        # Silently fail persistence to keep API responsive
-        return
+        pass
+        
+    return confidence
+
+def get_review_queue() -> list[Dict[str, Any]]:
+    """Scan DynamoDB Review Queue for pending candidates."""
+    table_name = os.getenv("REVIEW_TABLE", "candidatelens-artifacts-unique-suffix-review-queue")
+    region = os.getenv("AWS_REGION", "us-east-1")
+    try:
+        import boto3
+        dynamodb = boto3.resource("dynamodb", region_name=region)
+        table = dynamodb.Table(table_name)
+        response = table.scan()
+        return response.get('Items', [])
+    except Exception:
+        return []
+
+def approve_candidate(candidate_id: str, corrected_data: dict, reviewer: str) -> bool:
+    """Move candidate from review queue to main DB with audit trail."""
+    review_table_name = os.getenv("REVIEW_TABLE", "candidatelens-artifacts-unique-suffix-review-queue")
+    main_table_name = os.getenv("DYNAMO_TABLE", "candidatelens-artifacts-unique-suffix-resumes-db")
+    region = os.getenv("AWS_REGION", "us-east-1")
+    try:
+        import boto3
+        from datetime import datetime
+        dynamodb = boto3.resource("dynamodb", region_name=region)
+        review_table = dynamodb.Table(review_table_name)
+        main_table = dynamodb.Table(main_table_name)
+        
+        # Save to main DB with Audit Trail
+        item = {
+            "CandidateId": candidate_id,
+            "Timestamp": datetime.utcnow().isoformat(),
+            "Data": corrected_data,
+            "audit_status": "Manually corrected",
+            "reviewed_by": reviewer,
+            "review_timestamp": datetime.utcnow().isoformat()
+        }
+        main_table.put_item(Item=item)
+        
+        # Delete from Review Queue
+        review_table.delete_item(Key={"CandidateId": candidate_id})
+        return True
+    except Exception:
+        return False
 
 
 def get_all_candidates() -> list[Dict[str, Any]]:
@@ -130,10 +193,13 @@ def run_inference(resume_text: str, max_new_tokens: int = 512) -> Dict[str, Any]
     
     # Cloud Hooks
     push_cloudwatch_metrics(is_valid=result.get("is_valid", False), latency_ms=latency_ms)
+    
+    confidence = 0
     if result.get("is_valid", False):
-        save_to_dynamodb(result.get("normalized", {}))
+        confidence = route_and_save_data(result.get("normalized", {}))
         
     result["latency_ms"] = latency_ms
+    result["confidence_score"] = confidence
     return result
 
 
@@ -172,6 +238,20 @@ try:
     def list_candidates():
         return {"candidates": get_all_candidates()}
 
+    @app.get("/review_queue")
+    def review_queue():
+        return {"queue": get_review_queue()}
+
+    class ApproveRequest(BaseModel):
+        candidate_id: str
+        corrected_data: dict
+        reviewer: str = "admin"
+
+    @app.post("/approve_review")
+    def approve_review_endpoint(payload: ApproveRequest):
+        success = approve_candidate(payload.candidate_id, payload.corrected_data, payload.reviewer)
+        return {"success": success}
+
     FASTAPI_ENABLED = True
 except Exception:
     from flask import Flask, jsonify, request
@@ -203,3 +283,20 @@ except Exception:
     @flask_app.get("/candidates")
     def list_candidates_flask():
         return jsonify({"candidates": get_all_candidates()})
+
+    @flask_app.get("/review_queue")
+    def review_queue_flask():
+        return jsonify({"queue": get_review_queue()})
+
+    @flask_app.post("/approve_review")
+    def approve_review_flask():
+        payload = request.get_json(silent=True) or {}
+        candidate_id = payload.get("candidate_id")
+        corrected_data = payload.get("corrected_data")
+        reviewer = payload.get("reviewer", "admin")
+        
+        if not candidate_id or not corrected_data:
+            return jsonify({"error": "candidate_id and corrected_data are required"}), 400
+            
+        success = approve_candidate(candidate_id, corrected_data, reviewer)
+        return jsonify({"success": success})
