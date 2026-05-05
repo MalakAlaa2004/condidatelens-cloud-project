@@ -133,6 +133,7 @@ def get_all_candidates() -> list[Dict[str, Any]]:
         dynamodb = boto3.resource("dynamodb", region_name=region)
         table = dynamodb.Table(table_name)
         response = table.scan()
+        items = response.get('Items', [])
         out = []
         for item in items:
             data = item.get("Data", {})
