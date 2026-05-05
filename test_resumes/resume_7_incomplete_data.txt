@@ -1,0 +1,11 @@
+Sara Smith
+Data Engineer
+
+Contact: 555-123-4567
+
+Experience:
+- Worked on databases for 3 years.
+- Did some SQL and Java.
+
+Education:
+Graduated in 2021 from State University.

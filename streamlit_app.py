@@ -531,7 +531,7 @@ def _execute_inference_flow(url: str, mode_label: str, r_text: str) -> None:
     if result["is_valid"]:
         _add_to_candidate_pool(result["normalized"])
 
-    k1, k2, k3 = st.columns(3)
+    k1, k2, k3, k4 = st.columns(4)
     with k1:
         st.markdown(f"<div class='kpi'><div class='kpi-label'>Backend</div><div class='kpi-value'>{mode_label}</div></div>", unsafe_allow_html=True)
     with k2:
@@ -539,6 +539,10 @@ def _execute_inference_flow(url: str, mode_label: str, r_text: str) -> None:
     with k3:
         validity = "Valid" if result["is_valid"] else "Invalid"
         st.markdown(f"<div class='kpi'><div class='kpi-label'>Schema</div><div class='kpi-value'>{validity}</div></div>", unsafe_allow_html=True)
+    with k4:
+        confidence = result.get("confidence_score", 0)
+        color = "green" if confidence >= 80 else "red"
+        st.markdown(f"<div class='kpi'><div class='kpi-label'>Confidence</div><div class='kpi-value' style='color:{color}'>{confidence}%</div></div>", unsafe_allow_html=True)
 
     left, right = st.columns([1.2, 1])
     with left:

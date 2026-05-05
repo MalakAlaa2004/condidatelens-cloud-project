@@ -1,112 +1,61 @@
-Searched for "Backend API URL"
-Searched for "sidebar"
-Listed directory Project
-Searched for "remote"
-Viewed streamlit_app.py:100-150
-Searched for "fallback"
-Viewed streamlit_app.py:300-400
-Viewed streamlit_app.py:500-600
-Searched for "inference_mode"
-Viewed streamlit_app.py:401-499
-Edited streamlit_app.py
+# CandidateLens Cloud Project - Essential Commands
 
-I have executed your UI adjustments perfectly! 
+This file contains every command you need to operate the CandidateLens AWS Fargate Architecture, update your code, and manage your cloud budget.
 
-I went into `streamlit_app.py` and completely deleted the "Local fallback" buttons and the "Backend API URL" text box. The menu now just shows a permanent green badge: **"✅ Cloud Fargate Backend Connected"**. 
+---
 
-Now that your Docker Engine is fixed and the AWS architecture is fully rewritten to skip manual IP pasting, here is exactly what you need to do to complete your thesis deployment:
-
-### Step 1: Upload the Docker Image to AWS
-In your VS Code terminal, authenticate and push your image (you can use your Docker extension or these commands):
+### 🟢 1. Wake the AI Server (Do this on presentation day)
+About 3 to 5 minutes before your presentation, run this command to bring the 8-processor "Beast Mode" server back online.
 ```powershell
-aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 878857434724.dkr.ecr.us-east-1.amazonaws.com
-
-docker build -t 878857434724.dkr.ecr.us-east-1.amazonaws.com/candidatelens-backend:latest -f Dockerfile.backend .
- 
+aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster --service candidatelens-artifacts-unique-suffix-service --desired-count 1
 ```
 
-### Step 2: Turn on the AWS Server
-Wait until Step 1 reaches 100%. Then run this command to turn on Fargate and the permanent Load Balancer:
+### 🔴 2. Sleep the AI Server (Do this AFTER testing/presenting)
+AWS Learner Lab credits burn quickly! Run this command to delete the active container. Your computing bill instantly drops to $0.00 while protecting all your saved DynamoDB data.
+```powershell
+aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster --service candidatelens-artifacts-unique-suffix-service --desired-count 0
+```
+
+---
+
+### 🔄 3. How to Push Backend Code Updates (Docker + Fargate)
+If you ever change `backend_inference_api.py` or the AI model, you must push the changes to AWS. Run these commands inside `D:\Project\Project`:
+
+**Step A: Rebuild and Push the Docker Image (Bypassing Windows restrictions)**
+```powershell
+powershell -ExecutionPolicy Bypass -File .\push_to_ecr.ps1
+```
+
+**Step B: Force Fargate to load the new image**
+```powershell
+aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster --service candidatelens-artifacts-unique-suffix-service --force-new-deployment
+```
+
+---
+
+### ☁️ 4. How to Update the Cloud Architecture (CloudFormation)
+If you modify `candidatelens-fargate-stack.json` (e.g., adding a new DynamoDB table or changing CPU/RAM settings), run this to deploy the infrastructure updates:
 ```powershell
 aws cloudformation deploy --stack-name candidatelens-fargate-stack --template-file aws\candidatelens-fargate-stack.json --parameter-overrides file://aws/candidatelens-parameters.example.json --capabilities CAPABILITY_NAMED_IAM
 ```
 
-### Step 3: Get your Permanent Load Balancer DNS
-Run this to grab your new, permanent URL that will never change:
-```powershell
-aws cloudformation describe-stacks --stack-name candidatelens-fargate-stack --query "Stacks[0].Outputs[?OutputKey=='StaticBackendURL'].OutputValue" --output text
-```
+---
 
-### Step 4: Hardcode the URL into the Code
-1. Open `streamlit_app.py` and go to **Line 496**.
-2. Replace `"http://PASTE_YOUR_FARGATE_ALB_URL_HERE:8000"` with the exact link you obtained from Step 3.
-
-### Step 5: Push the final code to Streamlit Cloud
+### 🌐 5. How to Update the Frontend UI (Streamlit / GitHub)
+If you modify `streamlit_app.py`, simply commit to GitHub. Streamlit Community Cloud will automatically pull your changes and update the website within 60 seconds.
 ```powershell
-git commit -am "Final Cloud UI & Fargate Load Balancer Hardcoded"
+git add .
+git commit -m "Update Streamlit UI"
 git push origin main
 ```
 
-Streamlit Community Cloud will automatically update within 60 seconds, and your frontend will be permanently wired to your 8GB AWS Container logic! The project is literally 100% finished once you execute those steps.
-Because we upgraded to the **Application Load Balancer (ALB)**, your frontend URL is now perfectly static. You never have to touch the Streamlit code or update IPs ever again! When you stop the server, Streamlit simply waits; when you turn the server back on, Streamlit automatically reconnects.
-
-Here are the only two commands you need to save for the rest of the project:
-
-### 🛑 How to Stop It (Saves Money Before Discussion Day)
-Run this to scale your AI container down to zero. Your compute cost instantly drops to $0.00:
-```powershell
-aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster --service candidatelens-artifacts-unique-suffix-service --desired-count 0
-```
-
-### 🟢 How to Start It (On Discussion Day)
-About 3 minutes before your presentation starts, run this to bring the AI Server back to life:
-```powershell
-aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster --service candidatelens-artifacts-unique-suffix-service --desired-count 1
-```
-
-*That's literally it.* No downloading IPs, no editing Python files, no pushing to GitHub. Just run the "Start" command, wait about 1-2 minutes for Fargate to boot the container, and go directly to your Streamlit Community link.
-my permenant link http://candid-Backe-0vMm7VXV4Bs3-2074004197.us-east-1.elb.amazonaws.com:8000
-______________________________________________________________________________
-Exactly! You **never** have to re-deploy, `docker build`, or run CloudFormation ever again. The hard part is permanently over. 
-
-Because we used the Load Balancer, your Streamlit code will always know where to point, even if the Fargate server is asleep!
-
-Here are the only two commands you ever need to use from this moment forward. Save these somewhere safe:
-
-### 🔴 Sleep the Server (Do this right now to stop AWS billing)
-Run this command. AWS will immediately delete the active container, dropping your computing bill to $0.00 while you wait for your presentation:
-```powershell
-aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster --service candidatelens-artifacts-unique-suffix-service --desired-count 0
-```
-
-### 🟢 Wake the Server (Do this on presentation day)
-About 2 minutes before you present to your supervisor, run this command. AWS will automatically wake up the Fargate container, reconnect it to the Load Balancer, and your Streamlit app will magically start working again without you touching any code!
-```powershell
-aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster --service candidatelens-artifacts-unique-suffix-service --desired-count 1
-```
-
-Run the "Sleep" command right now to secure your wallet, and get some well-deserved rest!
-This is very important to save your AWS Learner Lab credits! You should "Sleep" the server tonight and "Wake" it up 5 minutes before your presentation starts.
-
-### 💤 1. To "Sleep" the server (Do this after testing today):
-This stops the expensive 8-processor server so it doesn't eat your credits.
-```powershell
-aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster --service candidatelens-artifacts-unique-suffix-service --desired-count 0
-```
-
 ---
 
-### ☀️ 2. To "Wake" the server (Do this 5 mins before your presentation):
-This brings the 8-processor "Beast Mode" server back online.
-```powershell
-aws ecs update-service --cluster candidatelens-artifacts-unique-suffix-cluster --service candidatelens-artifacts-unique-suffix-service --desired-count 1
-```
+### 🔗 Reference Links
 
----
+**Permanent Fargate Load Balancer URL (Do not change):**
+http://candid-Backe-0vMm7VXV4Bs3-2074004197.us-east-1.elb.amazonaws.com:8000
 
-### 🎓 Important Notes for your Presentation:
-*   **The Database is Permanent:** Even when the server is "Sleeping," all the resumes you already parsed are **safe** in the AWS DynamoDB. You will NOT lose your data.
-*   **Startup Time:** When you run the "Wake" command, it takes about **3 minutes** for the server to be ready. Do this while you are introducing your project!
-*   **The UI is always ready:** Your Streamlit website stays alive because it's hosted for free on GitHub/Streamlit Cloud. Only the AI engine (AWS) needs to be woken up.
-
-**You are now fully prepared for your thesis defense!** Everything is persistent, fast, and professional. 🚀🎓🔥
+**Important Presentation Notes:**
+*   **The Database is Permanent:** Even when the server is "Sleeping," all the resumes you already parsed are safe in the AWS DynamoDB. You will NOT lose your data.
+*   **The UI is always ready:** Your Streamlit website stays alive because it's hosted for free on GitHub/Streamlit Cloud. Only the AI engine (AWS) needs to be woken up via the "Wake" command.

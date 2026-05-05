@@ -222,6 +222,7 @@ try:
         is_valid: bool
         validation_errors: list[str]
         latency_ms: float
+        confidence_score: int
 
     app = FastAPI(title="CandidateLens Inference API", version="1.1.0")
 
